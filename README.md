@@ -1,2 +1,0 @@
-# jgb-games
-python games
