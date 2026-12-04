@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Head Stomp Duel</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: #111;
+      color: #ccc;
+      font-family: Arial, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      max-width: 900px;
+      height: auto;
+      aspect-ratio: 900 / 600;
+      background-color: #222;
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.75);
+    }
+  </style>
+</head>
+<body class="p-2">
+
+  <!-- Exact 900x600 Classic Canvas -->
+  <canvas id="gameCanvas" width="900" height="600"></canvas>
+
+  <!-- Minimal unobtrusive bar below canvas -->
+  <div class="w-full max-w-[900px] mt-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-neutral-400 px-1">
+    <div>
+      Mode:
+      <button id="btn-2p" class="ml-1 px-2.5 py-1 rounded bg-neutral-700 text-white font-bold cursor-pointer">
+        2 Players
+      </button>
+      <button id="btn-1p" class="ml-1 px-2.5 py-1 rounded bg-neutral-800 hover:bg-neutral-700 text-neutral-300 cursor-pointer">
+        1 Player (vs Bot)
+      </button>
+    </div>
+    <div id="controls-hint">
+      Blue: W A D &nbsp;|&nbsp; Red: ↑ ← →
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // SCREEN & COORDINATE SETUP (Exact match to Turtle 900x600 centered at 0,0)
+    // =========================================================================
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+
+    const SCREEN_W = 900;
+    const SCREEN_H = 600;
+
+    // Convert Turtle coordinates (center 0,0; +Y up) to Canvas coordinates (top-left 0,0; +Y down)
+    function toCanvasX(tx) {
+      return SCREEN_W / 2 + tx;
+    }
+    function toCanvasY(ty) {
+      return SCREEN_H / 2 - ty;
+    }
+
+    // =========================================================================
+    // CONSTANTS AND PHYSICS (Exact values from Python)
+    // =========================================================================
+    const FPS = 60;
+    const DT = 1 / FPS;
+    const GRAVITY = -1500.0;
+    const FRICTION = 0.40;
+    const GROUND_Y = 0;
+    const LEFT_BOUND = -420;
+    const RIGHT_BOUND = 420;
+    const WIN_SCORE = 5;
+
+    let HILL_CENTER_X = 0;
+    let HILL_CENTER_Y = -40;
+    let HILL_RADIUS = 140;
+
+    const PLAYER_WIDTH = 30;
+    const PLAYER_HEIGHT = 30;
+    const MOVE_ACCEL = 1200.0;
+    const MAX_RUN_SPEED = 220.0;
+    const JUMP_VELOCITY = 420.0;
+    const HOLD_JUMP_BOOST = 180.0;
+    const HOLD_JUMP_TIME = 0.12;
+
+    // =========================================================================
+    // PARTICLES (From game 3 cubes.py)
+    // =========================================================================
+    class Particle {
+      constructor(x, y, color) {
+        this.x = x;
+        this.y = y;
+        this.color = color;
+        const angle = Math.random() * 2 * Math.PI;
+        const speed = 150 + Math.random() * (400 - 150);
+        this.vx = Math.cos(angle) * speed;
+        this.vy = Math.sin(angle) * speed;
+        this.life = 0.3 + Math.random() * (0.6 - 0.3);
+      }
+
+      update() {
+        this.life -= DT;
+        this.vy += GRAVITY * DT * 0.3;
+        this.x += this.vx * DT;
+        this.y += this.vy * DT;
+        return this.life > 0;
+      }
+
+      draw() {
+        ctx.fillStyle = this.color;
+        ctx.beginPath();
+        ctx.arc(toCanvasX(this.x), toCanvasY(this.y), 3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    let particles = [];
+
+    function spawnExplosion(x, y, color) {
+      for (let i = 0; i < 25; i++) {
+        particles.push(new Particle(x, y, color));
+      }
+    }
+
+    // =========================================================================
+    // HILL LOGIC (Exact match to Python)
+    // =========================================================================
+    function hillSurfaceY(x) {
+      if (HILL_RADIUS <= 0) return -9999;
+      const dx = x - HILL_CENTER_X;
+      if (Math.abs(dx) > HILL_RADIUS) return -9999;
+      return HILL_CENTER_Y + Math.sqrt(Math.max(0, HILL_RADIUS ** 2 - dx ** 2));
+    }
+
+    // =========================================================================
+    // PLAYER CLASS (Exact match to Python)
+    // =========================================================================
+    class Player {
+      constructor(color, startX) {
+        this.color = color;
+        this.spawnX = startX;
+        this.reset();
+      }
+
+      reset() {
+        this.x = this.spawnX;
+        this.y = GROUND_Y;
+        this.vx = 0.0;
+        this.vy = 0.0;
+        this.onGround = true;
+        this.holdJumpTimer = 0.0;
+        this.controls = { left: false, right: false, jump: false };
+      }
+
+      draw() {
+        ctx.fillStyle = this.color;
+        ctx.fillRect(
+          toCanvasX(this.x - PLAYER_WIDTH / 2),
+          toCanvasY(this.y + PLAYER_HEIGHT / 2),
+          PLAYER_WIDTH,
+          PLAYER_HEIGHT
+        );
+      }
+    }
+
+    const p1 = new Player("dodgerblue", -220);
+    const p2 = new Player("tomato", 220);
+
+    // =========================================================================
+    // OPTIONAL 1-PLAYER BOT AI (Controls Red when 1P mode is selected)
+    // =========================================================================
+    let botEnabled = false;
+    let botThinkTimer = 0;
+    let botDir = 0;
+
+    function updateBot() {
+      botThinkTimer -= DT;
+      if (botThinkTimer <= 0) {
+        botThinkTimer = 0.08 + Math.random() * 0.06;
+        const dx = p1.x - p2.x;
+        const dy = p1.y - p2.y;
+
+        // Dodge if Blue is falling right above Red
+        if (Math.abs(dx) < 65 && dy > 15 && p1.vy < -50) {
+          botDir = p2.x >= p1.x ? 1 : -1;
+          if (p2.x + botDir * 50 < LEFT_BOUND || p2.x + botDir * 50 > RIGHT_BOUND) {
+            botDir = -botDir;
+          }
+          p2.controls.jump = false;
+        } else {
+          botDir = dx >= 0 ? 1 : -1;
+          // Jump when within striking range
+          if (p2.onGround && Math.abs(dx) > 40 && Math.abs(dx) < 150 && dy < 90 && Math.random() < 0.75) {
+            p2.vy = JUMP_VELOCITY;
+            p2.onGround = false;
+            p2.holdJumpTimer = HOLD_JUMP_TIME;
+            p2.controls.jump = true;
+          } else if (p2.holdJumpTimer <= 0) {
+            p2.controls.jump = false;
+          }
+        }
+      }
+
+      p2.controls.left = botDir < 0;
+      p2.controls.right = botDir > 0;
+    }
+
+    // =========================================================================
+    // ALL 50 LEVELS (Exact values from game 2 cubes.py)
+    // =========================================================================
+    const levels = [
+      { name: "Tiny Hill 1", bg: "#113", hill_cx: 0, hill_cy: -20, hill_r: 80 },
+      { name: "Big Hill 2", bg: "#332", hill_cx: 0, hill_cy: -60, hill_r: 200 },
+      { name: "Left Hill 3", bg: "#223", hill_cx: -180, hill_cy: -40, hill_r: 140 },
+      { name: "Right Hill 4", bg: "#232", hill_cx: 180, hill_cy: -40, hill_r: 140 },
+      { name: "Flat 5", bg: "#334", hill_cx: 0, hill_cy: -40, hill_r: -1 },
+      { name: "High Hill 6", bg: "#311", hill_cx: 0, hill_cy: 20, hill_r: 120 },
+      { name: "Double Hill Left 7", bg: "#242", hill_cx: -120, hill_cy: -40, hill_r: 100 },
+      { name: "Double Hill Right 8", bg: "#242", hill_cx: 120, hill_cy: -40, hill_r: 100 },
+      { name: "Wide Hill 9", bg: "#553", hill_cx: 0, hill_cy: -80, hill_r: 260 },
+      { name: "Low Flat 10", bg: "#446", hill_cx: 0, hill_cy: -100, hill_r: -1 },
+      { name: "Dark Arena 11", bg: "#111", hill_cx: 0, hill_cy: -40, hill_r: 140 },
+      { name: "Bright Arena 12", bg: "#777", hill_cx: 0, hill_cy: -40, hill_r: 140 },
+      { name: "Left Slope 13", bg: "#363", hill_cx: -250, hill_cy: -40, hill_r: 200 },
+      { name: "Right Slope 14", bg: "#363", hill_cx: 250, hill_cy: -40, hill_r: 200 },
+      { name: "Tiny Hill 15", bg: "#224", hill_cx: 20, hill_cy: -25, hill_r: 90 },
+      { name: "Big Hill 16", bg: "#443", hill_cx: -10, hill_cy: -70, hill_r: 180 },
+      { name: "Left Hill 17", bg: "#234", hill_cx: -160, hill_cy: -30, hill_r: 130 },
+      { name: "Right Hill 18", bg: "#242", hill_cx: 160, hill_cy: -35, hill_r: 150 },
+      { name: "Flat 19", bg: "#445", hill_cx: 0, hill_cy: -30, hill_r: -1 },
+      { name: "High Hill 20", bg: "#322", hill_cx: -15, hill_cy: 15, hill_r: 110 },
+      { name: "Double Hill Left 21", bg: "#253", hill_cx: -130, hill_cy: -35, hill_r: 105 },
+      { name: "Double Hill Right 22", bg: "#253", hill_cx: 130, hill_cy: -35, hill_r: 105 },
+      { name: "Wide Hill 23", bg: "#554", hill_cx: 0, hill_cy: -85, hill_r: 250 },
+      { name: "Low Flat 24", bg: "#447", hill_cx: 0, hill_cy: -90, hill_r: -1 },
+      { name: "Dark Arena 25", bg: "#112", hill_cx: 0, hill_cy: -45, hill_r: 140 },
+      { name: "Bright Arena 26", bg: "#888", hill_cx: 0, hill_cy: -40, hill_r: 140 },
+      { name: "Left Slope 27", bg: "#364", hill_cx: -240, hill_cy: -50, hill_r: 190 },
+      { name: "Right Slope 28", bg: "#364", hill_cx: 240, hill_cy: -50, hill_r: 190 },
+      { name: "Tiny Hill 29", bg: "#115", hill_cx: 10, hill_cy: -15, hill_r: 70 },
+      { name: "Big Hill 30", bg: "#335", hill_cx: 5, hill_cy: -65, hill_r: 210 },
+      { name: "Left Hill 31", bg: "#225", hill_cx: -170, hill_cy: -45, hill_r: 135 },
+      { name: "Right Hill 32", bg: "#233", hill_cx: 170, hill_cy: -40, hill_r: 145 },
+      { name: "Flat 33", bg: "#336", hill_cx: 0, hill_cy: -35, hill_r: -1 },
+      { name: "High Hill 34", bg: "#313", hill_cx: -5, hill_cy: 25, hill_r: 115 },
+      { name: "Double Hill Left 35", bg: "#243", hill_cx: -125, hill_cy: -30, hill_r: 95 },
+      { name: "Double Hill Right 36", bg: "#243", hill_cx: 125, hill_cy: -30, hill_r: 95 },
+      { name: "Wide Hill 37", bg: "#555", hill_cx: 0, hill_cy: -75, hill_r: 240 },
+      { name: "Low Flat 38", bg: "#448", hill_cx: 0, hill_cy: -95, hill_r: -1 },
+      { name: "Dark Arena 39", bg: "#113", hill_cx: 0, hill_cy: -35, hill_r: 140 },
+      { name: "Bright Arena 40", bg: "#999", hill_cx: 0, hill_cy: -45, hill_r: 140 },
+      { name: "Left Slope 41", bg: "#365", hill_cx: -230, hill_cy: -45, hill_r: 195 },
+      { name: "Right Slope 42", bg: "#365", hill_cx: 230, hill_cy: -45, hill_r: 195 },
+      { name: "Tiny Hill 43", bg: "#116", hill_cx: -10, hill_cy: -18, hill_r: 85 },
+      { name: "Big Hill 44", bg: "#336", hill_cx: 15, hill_cy: -55, hill_r: 205 },
+      { name: "Left Hill 45", bg: "#226", hill_cx: -175, hill_cy: -42, hill_r: 140 },
+      { name: "Right Hill 46", bg: "#234", hill_cx: 175, hill_cy: -38, hill_r: 150 },
+      { name: "Flat 47", bg: "#337", hill_cx: 0, hill_cy: -38, hill_r: -1 },
+      { name: "High Hill 48", bg: "#314", hill_cx: 10, hill_cy: 18, hill_r: 120 },
+      { name: "Double Hill Left 49", bg: "#244", hill_cx: -135, hill_cy: -42, hill_r: 100 },
+      { name: "Double Hill Right 50", bg: "#244", hill_cx: 135, hill_cy: -42, hill_r: 100 },
+    ];
+
+    let currentLevel = levels[0];
+    const scores = { p1: 0, p2: 0 };
+
+    function loadLevel(level) {
+      currentLevel = level;
+      HILL_CENTER_X = level.hill_cx;
+      HILL_CENTER_Y = level.hill_cy;
+      HILL_RADIUS = level.hill_r;
+    }
+
+    function loadRandomLevel() {
+      const level = levels[Math.floor(Math.random() * levels.length)];
+      loadLevel(level);
+    }
+
+    // =========================================================================
+    // CONTROLS BINDING (Exact keys from Python)
+    // =========================================================================
+    window.addEventListener("keydown", (e) => {
+      if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", " "].includes(e.key)) {
+        e.preventDefault();
+      }
+
+      // Player 1 WASD
+      if (e.key === "a" || e.key === "A") p1.controls.left = true;
+      if (e.key === "d" || e.key === "D") p1.controls.right = true;
+      if ((e.key === "w" || e.key === "W") && !e.repeat) {
+        p1.controls.jump = true;
+        if (p1.onGround) {
+          p1.vy = JUMP_VELOCITY;
+          p1.onGround = false;
+          p1.holdJumpTimer = HOLD_JUMP_TIME;
+        }
+      }
+
+      // Player 2 Arrows (when not controlled by bot)
+      if (!botEnabled) {
+        if (e.key === "ArrowLeft") p2.controls.left = true;
+        if (e.key === "ArrowRight") p2.controls.right = true;
+        if (e.key === "ArrowUp" && !e.repeat) {
+          p2.controls.jump = true;
+          if (p2.onGround) {
+            p2.vy = JUMP_VELOCITY;
+            p2.onGround = false;
+            p2.holdJumpTimer = HOLD_JUMP_TIME;
+          }
+        }
+      }
+    });
+
+    window.addEventListener("keyup", (e) => {
+      // Player 1 WASD
+      if (e.key === "a" || e.key === "A") p1.controls.left = false;
+      if (e.key === "d" || e.key === "D") p1.controls.right = false;
+      if (e.key === "w" || e.key === "W") {
+        p1.controls.jump = false;
+        p1.holdJumpTimer = 0.0;
+      }
+
+      // Player 2 Arrows
+      if (!botEnabled) {
+        if (e.key === "ArrowLeft") p2.controls.left = false;
+        if (e.key === "ArrowRight") p2.controls.right = false;
+        if (e.key === "ArrowUp") {
+          p2.controls.jump = false;
+          p2.holdJumpTimer = 0.0;
+        }
+      }
+    });
+
+    // =========================================================================
+    // PHYSICS & STOMP DETECTION (Exact match to Python)
+    // =========================================================================
+    function applyPhysics(player, dt) {
+      let ax = 0.0;
+      if (player.controls.left) ax -= MOVE_ACCEL;
+      if (player.controls.right) ax += MOVE_ACCEL;
+
+      player.vx += ax * dt;
+      if (player.vx > MAX_RUN_SPEED) player.vx = MAX_RUN_SPEED;
+      if (player.vx < -MAX_RUN_SPEED) player.vx = -MAX_RUN_SPEED;
+
+      if (!player.controls.left && !player.controls.right) {
+        player.vx *= FRICTION;
+      }
+
+      if (player.holdJumpTimer > 0 && player.controls.jump) {
+        player.vy += HOLD_JUMP_BOOST * dt;
+        player.holdJumpTimer -= dt;
+      }
+
+      player.vy += GRAVITY * dt;
+
+      let newX = player.x + player.vx * dt;
+      let newY = player.y + player.vy * dt;
+
+      if (newX < LEFT_BOUND) {
+        newX = LEFT_BOUND;
+        player.vx = 0;
+      }
+      if (newX > RIGHT_BOUND) {
+        newX = RIGHT_BOUND;
+        player.vx = 0;
+      }
+
+      const hillY = hillSurfaceY(newX);
+      if (hillY > -500) {
+        if (newY - PLAYER_HEIGHT / 2 < hillY) {
+          newY = hillY + PLAYER_HEIGHT / 2;
+          player.vy = 0;
+          player.onGround = true;
+        } else {
+          player.onGround = false;
+        }
+      } else {
+        if (newY - PLAYER_HEIGHT / 2 < GROUND_Y) {
+          newY = GROUND_Y + PLAYER_HEIGHT / 2;
+          player.vy = 0;
+          player.onGround = true;
+        } else {
+          player.onGround = false;
+        }
+      }
+
+      player.x = newX;
+      player.y = newY;
+    }
+
+    function checkHeadStomp(attacker, defender) {
+      const overlapX = Math.abs(attacker.x - defender.x) < PLAYER_WIDTH * 0.9;
+      const attackerBottom = attacker.y - PLAYER_HEIGHT / 2;
+      const defenderTop = defender.y + PLAYER_HEIGHT / 2;
+      return (
+        overlapX &&
+        attacker.vy < -80 &&
+        attackerBottom <= defenderTop + 6 &&
+        attackerBottom >= defenderTop - 20
+      );
+    }
+
+    // =========================================================================
+    // ROUND / MATCH STATE TIMERS (Replaces blocking time.sleep in Python)
+    // =========================================================================
+    let pauseTimer = 0.0;
+    let popupMessage = "";
+    let popupFont = "bold 24px Arial";
+    let popupY = 40;
+    let isMatchEnd = false;
+
+    function triggerStomp(winner) {
+      scores[winner] += 1;
+      const winnerName = winner === "p1" ? "Blue" : "Red";
+
+      if (scores[winner] >= WIN_SCORE) {
+        isMatchEnd = true;
+        popupMessage = `${winnerName} WINS!`;
+        popupFont = "bold 30px Arial";
+        popupY = 50;
+        pauseTimer = 2.0;
+      } else {
+        isMatchEnd = false;
+        popupMessage = `${winnerName} stomped!`;
+        popupFont = "bold 24px Arial";
+        popupY = 40;
+        pauseTimer = 0.8;
+      }
+    }
+
+    // =========================================================================
+    // RENDERING (Exact visual replica of Turtle drawing)
+    // =========================================================================
+    function drawScene() {
+      // Background
+      ctx.fillStyle = currentLevel.bg;
+      ctx.fillRect(0, 0, SCREEN_W, SCREEN_H);
+
+      // Ground bar (from -450 to 450, y = GROUND_Y - 2 down 10px)
+      ctx.fillStyle = "#444";
+      ctx.fillRect(toCanvasX(-450), toCanvasY(GROUND_Y - 2), 900, 10);
+
+      // Hill (forestgreen arc closed down to cy - 200, matching draw_hill_visual)
+      if (HILL_RADIUS > 0) {
+        ctx.fillStyle = "forestgreen";
+        ctx.beginPath();
+        const steps = 120;
+        for (let i = 0; i <= steps; i++) {
+          const angle = (Math.PI * i) / steps;
+          const hx = HILL_CENTER_X - HILL_RADIUS * Math.cos(angle);
+          const hy = HILL_CENTER_Y + HILL_RADIUS * Math.sin(angle);
+          if (i === 0) {
+            ctx.moveTo(toCanvasX(hx), toCanvasY(hy));
+          } else {
+            ctx.lineTo(toCanvasX(hx), toCanvasY(hy));
+          }
+        }
+        ctx.lineTo(toCanvasX(HILL_CENTER_X + HILL_RADIUS), toCanvasY(HILL_CENTER_Y - 200));
+        ctx.lineTo(toCanvasX(HILL_CENTER_X - HILL_RADIUS), toCanvasY(HILL_CENTER_Y - 200));
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      // Players
+      p1.draw();
+      p2.draw();
+
+      // Particles
+      for (const particle of particles) {
+        particle.draw();
+      }
+
+      // HUD (Top-left white Arial 14px at Turtle (-420, 260))
+      ctx.fillStyle = "white";
+      ctx.font = "14px Arial";
+      ctx.textAlign = "left";
+      ctx.textBaseline = "alphabetic";
+      const p2Label = botEnabled ? "Bot" : "Red";
+      ctx.fillText(
+        `Blue  W A D  |  ${p2Label}  ↑ ← →    |   Blue: ${scores.p1}   ${p2Label}: ${scores.p2}   (First to ${WIN_SCORE})`,
+        toCanvasX(-420),
+        toCanvasY(260)
+      );
+
+      // Round / Match Popup Message
+      if (pauseTimer > 0 && popupMessage) {
+        ctx.fillStyle = "white";
+        ctx.font = popupFont;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "alphabetic";
+        ctx.fillText(popupMessage, toCanvasX(0), toCanvasY(popupY));
+      }
+    }
+
+    // =========================================================================
+    // FIXED 60 FPS GAME LOOP
+    // =========================================================================
+    let lastTimestamp = performance.now();
+    let accumulator = 0;
+
+    function step() {
+      if (pauseTimer > 0) {
+        pauseTimer -= DT;
+        if (pauseTimer <= 0) {
+          pauseTimer = 0;
+          popupMessage = "";
+          if (isMatchEnd) {
+            scores.p1 = 0;
+            scores.p2 = 0;
+            isMatchEnd = false;
+          }
+          loadRandomLevel();
+          p1.reset();
+          p2.reset();
+        }
+      } else {
+        if (botEnabled) {
+          updateBot();
+        }
+        applyPhysics(p1, DT);
+        applyPhysics(p2, DT);
+
+        if (checkHeadStomp(p1, p2)) {
+          spawnExplosion(p2.x, p2.y, "tomato");
+          triggerStomp("p1");
+        } else if (checkHeadStomp(p2, p1)) {
+          spawnExplosion(p1.x, p1.y, "dodgerblue");
+          triggerStomp("p2");
+        }
+      }
+
+      // Particles always animate smoothly
+      particles = particles.filter((pt) => pt.update());
+    }
+
+    function loop(now) {
+      const elapsed = Math.min((now - lastTimestamp) / 1000, 0.1);
+      lastTimestamp = now;
+      accumulator += elapsed;
+
+      while (accumulator >= DT) {
+        step();
+        accumulator -= DT;
+      }
+
+      drawScene();
+      requestAnimationFrame(loop);
+    }
+
+    // =========================================================================
+    // MODE TOGGLE BUTTONS (2P Classic vs 1P Bot)
+    // =========================================================================
+    const btn2p = document.getElementById("btn-2p");
+    const btn1p = document.getElementById("btn-1p");
+    const controlsHint = document.getElementById("controls-hint");
+
+    btn2p.addEventListener("click", () => {
+      botEnabled = false;
+      p2.controls = { left: false, right: false, jump: false };
+      btn2p.className = "ml-1 px-2.5 py-1 rounded bg-neutral-700 text-white font-bold cursor-pointer";
+      btn1p.className = "ml-1 px-2.5 py-1 rounded bg-neutral-800 hover:bg-neutral-700 text-neutral-300 cursor-pointer";
+      controlsHint.innerHTML = "Blue: W A D &nbsp;|&nbsp; Red: ↑ ← →";
+    });
+
+    btn1p.addEventListener("click", () => {
+      botEnabled = true;
+      p2.controls = { left: false, right: false, jump: false };
+      btn1p.className = "ml-1 px-2.5 py-1 rounded bg-neutral-700 text-white font-bold cursor-pointer";
+      btn2p.className = "ml-1 px-2.5 py-1 rounded bg-neutral-800 hover:bg-neutral-700 text-neutral-300 cursor-pointer";
+      controlsHint.innerHTML = "Blue: W A D &nbsp;|&nbsp; Bot: AI";
+    });
+
+    // Start Game
+    loadRandomLevel();
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
