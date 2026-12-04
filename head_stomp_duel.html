@@ -1,0 +1,1368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Head Stomp Duel</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:ital,wght@0,600;0,700;1,700&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: #0b0e14;
+      color: #f8fafc;
+      font-family: 'Inter', sans-serif;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+    }
+    .font-arcade {
+      font-family: 'Chakra Petch', sans-serif;
+    }
+    #game-wrapper {
+      position: relative;
+      width: 100%;
+      max-width: 960px;
+      aspect-ratio: 3 / 2;
+      max-height: 82vh;
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.85), 0 0 0 2px rgba(255, 255, 255, 0.08);
+      background: #141824;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    .glass-panel {
+      background: rgba(15, 23, 42, 0.82);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+    .btn-arcade {
+      transition: all 0.15s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+    .btn-arcade:hover {
+      transform: translateY(-2px);
+    }
+    .btn-arcade:active {
+      transform: translateY(1px);
+    }
+    .touch-btn {
+      touch-action: manipulation;
+    }
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 18px rgba(56, 189, 248, 0.35); }
+      50% { box-shadow: 0 0 32px rgba(56, 189, 248, 0.65); }
+    }
+    .glow-blue {
+      animation: pulseGlow 2.5s infinite;
+    }
+  </style>
+</head>
+<body class="p-2 sm:p-4">
+
+  <!-- Top Control Bar -->
+  <div class="w-full max-w-[960px] flex flex-wrap items-center justify-between gap-2 mb-2 px-1">
+    <div class="flex items-center gap-2.5">
+      <div class="flex items-center gap-1">
+        <span class="w-3.5 h-3.5 rounded-sm bg-sky-400 inline-block shadow-[0_0_8px_#38bdf8]"></span>
+        <span class="w-3.5 h-3.5 rounded-sm bg-rose-500 inline-block shadow-[0_0_8px_#f43f5e]"></span>
+      </div>
+      <h1 class="font-arcade text-lg sm:text-xl font-bold tracking-wider uppercase text-white">
+        Head Stomp <span class="text-sky-400">Duel</span>
+      </h1>
+    </div>
+
+    <div class="flex items-center gap-2 text-xs sm:text-sm">
+      <span id="mode-badge" class="px-2.5 py-1 rounded-full bg-slate-800/90 border border-slate-700 text-slate-300 font-semibold">
+        1P vs Bot (Medium)
+      </span>
+      <button id="btn-sound" class="btn-arcade px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-semibold flex items-center gap-1.5" title="Toggle Sound">
+        <span id="sound-icon">🔊</span>
+        <span class="hidden sm:inline">Sound</span>
+      </button>
+      <button id="btn-menu" class="btn-arcade px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-semibold">
+        Menu / Mode
+      </button>
+    </div>
+  </div>
+
+  <!-- Main Game Viewport -->
+  <div id="game-wrapper">
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- Start / Mode Selection Overlay -->
+    <div id="start-overlay" class="absolute inset-0 glass-panel flex flex-col items-center justify-center p-4 sm:p-8 z-20 text-center">
+      <div class="mb-2 inline-flex items-center gap-2 px-3 py-1 rounded-full bg-sky-500/15 border border-sky-400/30 text-sky-300 text-xs font-bold uppercase tracking-widest">
+        First to <span id="target-score-label">5</span> Stomps Wins
+      </div>
+      <h2 class="font-arcade text-3xl sm:text-5xl font-bold tracking-tight text-white mb-2 drop-shadow-lg">
+        HEAD STOMP <span class="text-transparent bg-clip-text bg-gradient-to-r from-sky-400 to-rose-400">DUEL</span>
+      </h2>
+      <p class="text-slate-300 text-xs sm:text-sm max-w-md mb-6">
+        Use hills for high-ground advantage and land squarely on your rival's head to score!
+      </p>
+
+      <!-- Mode Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 w-full max-w-xl mb-6">
+        <!-- 1 Player vs Bot -->
+        <div class="p-4 rounded-2xl bg-slate-900/90 border border-sky-500/30 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <span class="font-arcade text-lg font-bold text-sky-400">1 PLAYER</span>
+              <span class="text-[11px] font-semibold px-2 py-0.5 rounded bg-sky-500/20 text-sky-300">VS AI BOT</span>
+            </div>
+            <p class="text-xs text-slate-400 mb-3 text-left">
+              You play <strong class="text-sky-400">Blue</strong> (W A D). Outsmart the <strong class="text-rose-400">Red Bot</strong>.
+            </p>
+            <!-- Difficulty Pills -->
+            <div class="flex items-center gap-1.5 mb-4">
+              <button data-diff="easy" class="diff-btn flex-1 py-1.5 rounded-lg text-xs font-bold border border-slate-700 bg-slate-800 text-slate-300 hover:bg-slate-700 transition">
+                Easy
+              </button>
+              <button data-diff="medium" class="diff-btn flex-1 py-1.5 rounded-lg text-xs font-bold border border-sky-400 bg-sky-500/25 text-sky-200 transition">
+                Medium
+              </button>
+              <button data-diff="hard" class="diff-btn flex-1 py-1.5 rounded-lg text-xs font-bold border border-slate-700 bg-slate-800 text-slate-300 hover:bg-slate-700 transition">
+                Hard
+              </button>
+            </div>
+          </div>
+          <button id="start-1p" class="btn-arcade glow-blue w-full py-2.5 rounded-xl bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-400 hover:to-blue-500 text-white font-arcade font-bold text-base tracking-wide shadow-lg">
+            PLAY 1P VS BOT
+          </button>
+        </div>
+
+        <!-- 2 Players Local -->
+        <div class="p-4 rounded-2xl bg-slate-900/90 border border-rose-500/30 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <span class="font-arcade text-lg font-bold text-rose-400">2 PLAYERS</span>
+              <span class="text-[11px] font-semibold px-2 py-0.5 rounded bg-rose-500/20 text-rose-300">LOCAL DUEL</span>
+            </div>
+            <p class="text-xs text-slate-400 mb-3 text-left">
+              Head-to-head on one keyboard!
+            </p>
+            <div class="grid grid-cols-2 gap-2 text-left text-[11px] bg-slate-950/70 p-2.5 rounded-xl border border-slate-800 mb-4">
+              <div>
+                <div class="font-bold text-sky-400 mb-0.5">Blue Cube</div>
+                <div class="text-slate-300 font-mono">W · A · D</div>
+              </div>
+              <div>
+                <div class="font-bold text-rose-400 mb-0.5">Red Cube</div>
+                <div class="text-slate-300 font-mono">↑ · ← · →</div>
+              </div>
+            </div>
+          </div>
+          <button id="start-2p" class="btn-arcade w-full py-2.5 rounded-xl bg-gradient-to-r from-rose-500 to-red-600 hover:from-rose-400 hover:to-red-500 text-white font-arcade font-bold text-base tracking-wide shadow-lg">
+            PLAY 2 PLAYERS
+          </button>
+        </div>
+      </div>
+
+      <!-- Win Target Selector -->
+      <div class="flex items-center gap-2 text-xs text-slate-400">
+        <span>Points to Win:</span>
+        <button data-win="3" class="win-btn px-2.5 py-1 rounded bg-slate-800 border border-slate-700 text-slate-300 font-bold">3</button>
+        <button data-win="5" class="win-btn px-2.5 py-1 rounded bg-sky-500/25 border border-sky-400 text-sky-200 font-bold">5</button>
+        <button data-win="7" class="win-btn px-2.5 py-1 rounded bg-slate-800 border border-slate-700 text-slate-300 font-bold">7</button>
+        <button data-win="10" class="win-btn px-2.5 py-1 rounded bg-slate-800 border border-slate-700 text-slate-300 font-bold">10</button>
+      </div>
+    </div>
+
+    <!-- Match Victory Overlay -->
+    <div id="victory-overlay" class="hidden absolute inset-0 glass-panel flex flex-col items-center justify-center p-6 z-20 text-center">
+      <div id="winner-badge" class="px-3 py-1 rounded-full text-xs font-bold uppercase tracking-widest mb-2 bg-sky-500/20 text-sky-300 border border-sky-400/30">
+        Match Complete
+      </div>
+      <h2 id="winner-title" class="font-arcade text-4xl sm:text-6xl font-bold text-white mb-2 drop-shadow">
+        BLUE WINS!
+      </h2>
+      <p id="winner-scoreline" class="font-arcade text-xl text-slate-300 mb-6">
+        5 — 2
+      </p>
+      <div class="flex flex-wrap items-center justify-center gap-3">
+        <button id="btn-rematch" class="btn-arcade px-6 py-3 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white font-arcade font-bold text-base tracking-wide shadow-lg">
+          PLAY AGAIN
+        </button>
+        <button id="btn-change-mode" class="btn-arcade px-6 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 font-arcade font-bold text-base tracking-wide">
+          CHANGE MODE
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mobile / Touch Controls (Visible on touch/small screens) -->
+  <div id="touch-controls" class="w-full max-w-[960px] mt-3 flex sm:hidden items-center justify-between px-2">
+    <div class="flex gap-2">
+      <button id="touch-left" class="touch-btn w-16 h-14 rounded-xl bg-slate-800/90 border border-slate-700 active:bg-sky-500/40 flex items-center justify-center text-2xl text-white font-bold">◀</button>
+      <button id="touch-right" class="touch-btn w-16 h-14 rounded-xl bg-slate-800/90 border border-slate-700 active:bg-sky-500/40 flex items-center justify-center text-2xl text-white font-bold">▶</button>
+    </div>
+    <button id="touch-jump" class="touch-btn px-7 h-14 rounded-xl bg-sky-600/90 border border-sky-400/50 active:bg-sky-400 text-white font-arcade font-bold text-lg tracking-wider">JUMP</button>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. AUDIO SYNTHESIZER (Web Audio API - Zero external dependencies)
+    // =========================================================================
+    class SoundFX {
+      constructor() {
+        this.ctx = null;
+        this.muted = false;
+      }
+
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) {
+            this.ctx = new AudioCtx();
+          }
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+
+      playJump(pitch = 260) {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(pitch, now);
+        osc.frequency.exponentialRampToValueAtTime(pitch * 2.1, now + 0.12);
+
+        gain.gain.setValueAtTime(0.14, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.14);
+      }
+
+      playBump() {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(140, now);
+        osc.frequency.exponentialRampToValueAtTime(65, now + 0.08);
+
+        gain.gain.setValueAtTime(0.16, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.09);
+      }
+
+      playStomp() {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+
+        // Low punch
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(220, now);
+        osc.frequency.exponentialRampToValueAtTime(42, now + 0.28);
+        gain.gain.setValueAtTime(0.28, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.31);
+
+        // Chime confirmation
+        const chime = this.ctx.createOscillator();
+        const cGain = this.ctx.createGain();
+        chime.type = 'sine';
+        chime.frequency.setValueAtTime(523.25, now + 0.05);
+        chime.frequency.setValueAtTime(659.25, now + 0.12);
+        cGain.gain.setValueAtTime(0.15, now + 0.05);
+        cGain.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
+        chime.connect(cGain);
+        cGain.connect(this.ctx.destination);
+        chime.start(now + 0.05);
+        chime.stop(now + 0.33);
+      }
+
+      playVictory() {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const notes = [523.25, 659.25, 783.99, 1046.50];
+        notes.forEach((freq, idx) => {
+          const now = this.ctx.currentTime + idx * 0.09;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, now);
+          gain.gain.setValueAtTime(0.18, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.36);
+        });
+      }
+    }
+
+    const sfx = new SoundFX();
+
+    // =========================================================================
+    // 2. GAME CONSTANTS & WORLD COORDINATE SYSTEM (Matches Python 900x600)
+    // =========================================================================
+    const WORLD_W = 900;
+    const WORLD_H = 600;
+
+    // World origin (0,0) is centered horizontally, and GROUND_Y = 0 sits 110px above bottom
+    const GROUND_SCREEN_Y = 490; // Canvas Y where world Y = 0
+    const LEFT_BOUND = -420;
+    const RIGHT_BOUND = 420;
+
+    // Exact Physics Constants from the Python scripts
+    const GRAVITY = -1500.0;
+    const FRICTION_PER_60HZ = 0.40; // Applied smoothly per fixed physics tick
+    const PLAYER_WIDTH = 30;
+    const PLAYER_HEIGHT = 30;
+    const MOVE_ACCEL = 1200.0;
+    const MAX_RUN_SPEED = 220.0;
+    const JUMP_VELOCITY = 420.0;
+    const HOLD_JUMP_BOOST = 180.0;
+    const HOLD_JUMP_TIME = 0.12;
+
+    const FIXED_DT = 1 / 60;
+
+    // =========================================================================
+    // 3. LEVEL DEFINITIONS (Curated & expanded from game 2 & 3 cubes.py)
+    // =========================================================================
+    const LEVELS = [
+      { name: "Classic Mound",     bgTop: "#131b2e", bgBot: "#0c111d", hillColor: "#16a34a", hillRim: "#4ade80", cx: 0,    cy: -40, r: 140 },
+      { name: "Tiny Hill",         bgTop: "#111838", bgBot: "#090d21", hillColor: "#059669", hillRim: "#34d399", cx: 0,    cy: -20, r: 80  },
+      { name: "Colossal Dome",     bgTop: "#2b2618", bgBot: "#17140c", hillColor: "#65a30d", hillRim: "#a3e635", cx: 0,    cy: -60, r: 200 },
+      { name: "West Ridge",        bgTop: "#191c30", bgBot: "#0e101c", hillColor: "#0d9488", hillRim: "#2dd4bf", cx: -180, cy: -40, r: 140 },
+      { name: "East Ridge",        bgTop: "#172922", bgBot: "#0c1713", hillColor: "#16a34a", hillRim: "#4ade80", cx: 180,  cy: -40, r: 140 },
+      { name: "Flat Arena",        bgTop: "#1e2230", bgBot: "#11131c", hillColor: "#16a34a", hillRim: "#4ade80", cx: 0,    cy: -40, r: -1  },
+      { name: "Summit Peak",       bgTop: "#2e1318", bgBot: "#1a0a0d", hillColor: "#15803d", hillRim: "#4ade80", cx: 0,    cy: 20,  r: 120 },
+      { name: "Left Knoll",        bgTop: "#16291c", bgBot: "#0b170f", hillColor: "#22c55e", hillRim: "#86efac", cx: -125, cy: -35, r: 105 },
+      { name: "Right Knoll",       bgTop: "#16291c", bgBot: "#0b170f", hillColor: "#22c55e", hillRim: "#86efac", cx: 125,  cy: -35, r: 105 },
+      { name: "Wide Plateau",      bgTop: "#2e2a19", bgBot: "#17150c", hillColor: "#4d7c0f", hillRim: "#a3e635", cx: 0,    cy: -80, r: 260 },
+      { name: "Midnight Arena",    bgTop: "#090a0f", bgBot: "#040508", hillColor: "#0f766e", hillRim: "#2dd4bf", cx: 0,    cy: -40, r: 140 },
+      { name: "Left Slope",        bgTop: "#1a2e22", bgBot: "#0d1711", hillColor: "#16a34a", hillRim: "#4ade80", cx: -245, cy: -45, r: 195 },
+      { name: "Right Slope",       bgTop: "#1a2e22", bgBot: "#0d1711", hillColor: "#16a34a", hillRim: "#4ade80", cx: 245,  cy: -45, r: 195 },
+      { name: "Needle Peak",       bgTop: "#131736", bgBot: "#090b1c", hillColor: "#0284c7", hillRim: "#38bdf8", cx: 10,   cy: -15, r: 75  },
+      { name: "Twin Offset West",  bgTop: "#1d2636", bgBot: "#0f141d", hillColor: "#059669", hillRim: "#34d399", cx: -160, cy: -30, r: 130 },
+      { name: "Twin Offset East",  bgTop: "#1b2e24", bgBot: "#0d1712", hillColor: "#16a34a", hillRim: "#4ade80", cx: 165,  cy: -35, r: 150 },
+      { name: "High Crater Edge",  bgTop: "#291826", bgBot: "#140c13", hillColor: "#0d9488", hillRim: "#5eead4", cx: -10,  cy: 22,  r: 115 },
+      { name: "Neon Dusk Flat",    bgTop: "#1b1d36", bgBot: "#0e0f1f", hillColor: "#16a34a", hillRim: "#4ade80", cx: 0,    cy: -90, r: -1  }
+    ];
+
+    let currentLevel = LEVELS[0];
+    let lastLevelIndex = -1;
+
+    function hillSurfaceY(x, lvl = currentLevel) {
+      if (!lvl || lvl.r <= 0) return -9999;
+      const dx = x - lvl.cx;
+      if (Math.abs(dx) > lvl.r) return -9999;
+      return lvl.cy + Math.sqrt(Math.max(0, lvl.r * lvl.r - dx * dx));
+    }
+
+    function terrainHeightAt(x, lvl = currentLevel) {
+      const hy = hillSurfaceY(x, lvl);
+      return hy > 0 ? hy : 0;
+    }
+
+    // =========================================================================
+    // 4. PARTICLES & VISUAL EFFECTS
+    // =========================================================================
+    class Particle {
+      constructor(x, y, color, speedScale = 1) {
+        this.x = x;
+        this.y = y;
+        this.color = color;
+        const angle = Math.random() * Math.PI * 2;
+        const speed = (140 + Math.random() * 280) * speedScale;
+        this.vx = Math.cos(angle) * speed;
+        this.vy = Math.sin(angle) * speed + 90;
+        this.size = 3 + Math.random() * 4.5;
+        this.life = 0.35 + Math.random() * 0.35;
+        this.maxLife = this.life;
+      }
+
+      update(dt) {
+        this.life -= dt;
+        this.vy += GRAVITY * dt * 0.35;
+        this.x += this.vx * dt;
+        this.y += this.vy * dt;
+        return this.life > 0;
+      }
+
+      draw(ctx) {
+        const alpha = Math.max(0, this.life / this.maxLife);
+        const sx = WORLD_W / 2 + this.x;
+        const sy = GROUND_SCREEN_Y - this.y;
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = this.color;
+        ctx.shadowColor = this.color;
+        ctx.shadowBlur = 8;
+        ctx.fillRect(sx - this.size / 2, sy - this.size / 2, this.size, this.size);
+        ctx.restore();
+      }
+    }
+
+    let particles = [];
+    let shakeTimer = 0;
+    let shakeIntensity = 0;
+    let hitstopTimer = 0;
+    let roundBannerText = "";
+    let roundBannerColor = "#fff";
+    let roundBannerTimer = 0;
+
+    function spawnExplosion(x, y, color, count = 32) {
+      for (let i = 0; i < count; i++) {
+        particles.push(new Particle(x, y, color, 1));
+      }
+    }
+
+    function spawnDust(x, y, color) {
+      for (let i = 0; i < 6; i++) {
+        const p = new Particle(x, y - PLAYER_HEIGHT / 2 + 2, color, 0.35);
+        p.vy = Math.abs(p.vy) * 0.4;
+        p.life = 0.22;
+        p.maxLife = 0.22;
+        particles.push(p);
+      }
+    }
+
+    // =========================================================================
+    // 5. PLAYER ENTITY & BOT AI
+    // =========================================================================
+    class Player {
+      constructor(id, name, color, glowColor, startX) {
+        this.id = id;
+        this.name = name;
+        this.color = color;
+        this.glowColor = glowColor;
+        this.spawnX = startX;
+        this.facing = startX < 0 ? 1 : -1;
+        this.reset();
+      }
+
+      reset() {
+        this.x = this.spawnX;
+        this.y = PLAYER_HEIGHT / 2;
+        this.vx = 0;
+        this.vy = 0;
+        this.onGround = true;
+        this.holdJumpTimer = 0;
+        this.controls = { left: false, right: false, jump: false };
+        this.scaleX = 1;
+        this.scaleY = 1;
+        this.bumpCooldown = 0;
+      }
+
+      triggerJump() {
+        if (this.onGround) {
+          this.vy = JUMP_VELOCITY;
+          this.onGround = false;
+          this.holdJumpTimer = HOLD_JUMP_TIME;
+          this.controls.jump = true;
+          this.scaleX = 0.78;
+          this.scaleY = 1.26;
+          spawnDust(this.x, this.y, "#cbd5e1");
+          sfx.playJump(this.id === "p1" ? 260 : 295);
+        }
+      }
+
+      releaseJump() {
+        this.controls.jump = false;
+        this.holdJumpTimer = 0;
+      }
+
+      update(dt) {
+        if (this.bumpCooldown > 0) this.bumpCooldown -= dt;
+
+        // Horizontal acceleration
+        let ax = 0;
+        if (this.controls.left) {
+          ax -= MOVE_ACCEL;
+          this.facing = -1;
+        }
+        if (this.controls.right) {
+          ax += MOVE_ACCEL;
+          this.facing = 1;
+        }
+
+        this.vx += ax * dt;
+        if (this.vx > MAX_RUN_SPEED) this.vx = MAX_RUN_SPEED;
+        if (this.vx < -MAX_RUN_SPEED) this.vx = -MAX_RUN_SPEED;
+
+        // Friction when no horizontal input
+        if (!this.controls.left && !this.controls.right) {
+          this.vx *= FRICTION_PER_60HZ;
+          if (Math.abs(this.vx) < 1) this.vx = 0;
+        }
+
+        // Variable jump hold boost
+        if (this.holdJumpTimer > 0 && this.controls.jump) {
+          this.vy += HOLD_JUMP_BOOST * dt;
+          this.holdJumpTimer -= dt;
+        }
+
+        // Gravity
+        this.vy += GRAVITY * dt;
+
+        // Integrate position
+        let newX = this.x + this.vx * dt;
+        let newY = this.y + this.vy * dt;
+
+        // Arena wall boundaries
+        if (newX < LEFT_BOUND) {
+          newX = LEFT_BOUND;
+          this.vx = 0;
+        }
+        if (newX > RIGHT_BOUND) {
+          newX = RIGHT_BOUND;
+          this.vx = 0;
+        }
+
+        const wasInAir = !this.onGround;
+
+        // Hill & Ground surface collision
+        const hillY = hillSurfaceY(newX);
+        if (hillY > -500) {
+          if (newY - PLAYER_HEIGHT / 2 <= hillY && this.vy <= 0) {
+            newY = hillY + PLAYER_HEIGHT / 2;
+            if (wasInAir && this.vy < -180) {
+              this.scaleX = 1.24;
+              this.scaleY = 0.78;
+              spawnDust(newX, newY, "#86efac");
+            }
+            this.vy = 0;
+            this.onGround = true;
+          } else if (newY - PLAYER_HEIGHT / 2 < hillY) {
+            // Smooth slope walk-up when climbing curved hill
+            newY = hillY + PLAYER_HEIGHT / 2;
+            this.vy = 0;
+            this.onGround = true;
+          } else {
+            this.onGround = false;
+          }
+        } else {
+          if (newY - PLAYER_HEIGHT / 2 <= 0) {
+            newY = PLAYER_HEIGHT / 2;
+            if (wasInAir && this.vy < -180) {
+              this.scaleX = 1.24;
+              this.scaleY = 0.78;
+              spawnDust(newX, newY, "#94a3b8");
+            }
+            this.vy = 0;
+            this.onGround = true;
+          } else {
+            this.onGround = false;
+          }
+        }
+
+        this.x = newX;
+        this.y = newY;
+
+        // Relax squash & stretch back to (1, 1)
+        this.scaleX += (1 - this.scaleX) * 0.22;
+        this.scaleY += (1 - this.scaleY) * 0.22;
+      }
+
+      draw(ctx, opponent) {
+        const sx = WORLD_W / 2 + this.x;
+        const sy = GROUND_SCREEN_Y - this.y;
+
+        ctx.save();
+        ctx.translate(sx, sy);
+
+        // Ground contact shadow
+        const surfaceY = terrainHeightAt(this.x);
+        const heightAboveGround = Math.max(0, (this.y - PLAYER_HEIGHT / 2) - surfaceY);
+        const shadowAlpha = Math.max(0.08, 0.38 - heightAboveGround / 350);
+        const shadowWidth = PLAYER_WIDTH * Math.max(0.45, 1 - heightAboveGround / 400);
+        ctx.fillStyle = `rgba(0, 0, 0, ${shadowAlpha})`;
+        ctx.beginPath();
+        ctx.ellipse(0, heightAboveGround + PLAYER_HEIGHT / 2, shadowWidth * 0.6, 4, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Apply squash & stretch anchored at bottom of cube
+        ctx.translate(0, PLAYER_HEIGHT / 2);
+        ctx.scale(this.scaleX, this.scaleY);
+        ctx.translate(0, -PLAYER_HEIGHT / 2);
+
+        // Cube Glow & Body
+        ctx.shadowColor = this.glowColor;
+        ctx.shadowBlur = 14;
+        ctx.fillStyle = this.color;
+
+        const r = 5; // slightly rounded corners
+        const w = PLAYER_WIDTH;
+        const h = PLAYER_HEIGHT;
+        ctx.beginPath();
+        ctx.roundRect(-w / 2, -h / 2, w, h, r);
+        ctx.fill();
+
+        // Crisp inner highlight border
+        ctx.shadowBlur = 0;
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.45)";
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        // Expressive Eyes looking toward opponent
+        const dirToOpp = opponent ? Math.sign(opponent.x - this.x) || this.facing : this.facing;
+        const lookY = opponent ? Math.max(-2, Math.min(2, -(opponent.y - this.y) * 0.02)) : 0;
+        const eyeOffsetX = dirToOpp * 3.5;
+
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath();
+        ctx.arc(-5 + eyeOffsetX, -3 + lookY, 3.6, 0, Math.PI * 2);
+        ctx.arc(5 + eyeOffsetX, -3 + lookY, 3.6, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "#0f172a";
+        ctx.beginPath();
+        ctx.arc(-5 + eyeOffsetX + dirToOpp * 1.2, -3 + lookY, 1.8, 0, Math.PI * 2);
+        ctx.arc(5 + eyeOffsetX + dirToOpp * 1.2, -3 + lookY, 1.8, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+      }
+    }
+
+    // =========================================================================
+    // 6. TACTICAL BOT CONTROLLER (1-Player AI)
+    // =========================================================================
+    class BotAI {
+      constructor(botPlayer, humanPlayer) {
+        this.bot = botPlayer;
+        this.target = humanPlayer;
+        this.difficulty = "medium"; // easy | medium | hard
+        this.thinkTimer = 0;
+        this.desiredDir = 0; // -1, 0, 1
+        this.wantsJump = false;
+        this.holdJump = false;
+        this.feintTimer = 0;
+      }
+
+      setDifficulty(diff) {
+        this.difficulty = diff;
+      }
+
+      reset() {
+        this.thinkTimer = 0;
+        this.desiredDir = 0;
+        this.wantsJump = false;
+        this.holdJump = false;
+      }
+
+      update(dt) {
+        this.thinkTimer -= dt;
+        if (this.feintTimer > 0) this.feintTimer -= dt;
+
+        // Reaction intervals by difficulty
+        const reactionInterval =
+          this.difficulty === "easy" ? 0.22 :
+          this.difficulty === "medium" ? 0.11 : 0.045;
+
+        if (this.thinkTimer <= 0) {
+          this.thinkTimer = reactionInterval * (0.8 + Math.random() * 0.4);
+          this.evaluateTactics();
+        }
+
+        // Apply controls
+        this.bot.controls.left = this.desiredDir < 0;
+        this.bot.controls.right = this.desiredDir > 0;
+
+        if (this.wantsJump && this.bot.onGround) {
+          this.bot.triggerJump();
+          this.wantsJump = false;
+        }
+
+        if (!this.holdJump && this.bot.holdJumpTimer > 0) {
+          this.bot.releaseJump();
+        }
+      }
+
+      evaluateTactics() {
+        const dx = this.target.x - this.bot.x;
+        const dy = this.target.y - this.bot.y;
+        const absDx = Math.abs(dx);
+        const dirToTarget = dx >= 0 ? 1 : -1;
+
+        const botGroundY = terrainHeightAt(this.bot.x);
+        const targetGroundY = terrainHeightAt(this.target.x);
+        const hillExists = currentLevel && currentLevel.r > 0;
+
+        // 1. DANGER CHECK: Is the human falling directly above the bot?
+        const isThreatenedFromAbove =
+          absDx < 75 &&
+          dy > 20 &&
+          dy < 180 &&
+          this.target.vy < -40;
+
+        if (isThreatenedFromAbove) {
+          // Dodge away from the human's horizontal trajectory
+          const predictedHumanX = this.target.x + this.target.vx * 0.18;
+          const dodgeDir = this.bot.x >= predictedHumanX ? 1 : -1;
+          // If cornered near a wall, dodge the other way and jump
+          if (this.bot.x + dodgeDir * 70 < LEFT_BOUND || this.bot.x + dodgeDir * 70 > RIGHT_BOUND) {
+            this.desiredDir = -dodgeDir;
+            if (this.difficulty !== "easy") {
+              this.wantsJump = true;
+              this.holdJump = true;
+            }
+          } else {
+            this.desiredDir = dodgeDir;
+            this.wantsJump = false;
+          }
+          return;
+        }
+
+        // 2. HIGH GROUND STRATEGY: If a hill exists and the bot is lower than the hill peak
+        if (hillExists && this.difficulty !== "easy") {
+          const hillPeakX = currentLevel.cx;
+          const hillPeakY = terrainHeightAt(hillPeakX);
+          const distToPeak = hillPeakX - this.bot.x;
+
+          // If human is holding the hill and bot is below, climb aggressively
+          if (targetGroundY > botGroundY + 15 && Math.abs(distToPeak) > 25) {
+            this.desiredDir = distToPeak > 0 ? 1 : -1;
+            if (this.bot.onGround && Math.abs(distToPeak) < 150) {
+              this.wantsJump = true;
+              this.holdJump = true;
+            }
+            return;
+          }
+        }
+
+        // 3. OFFENSIVE STOMP APPROACH
+        // Lead the target slightly on Medium/Hard
+        const leadFactor = this.difficulty === "hard" ? 0.22 : (this.difficulty === "medium" ? 0.10 : 0.0);
+        const aimX = this.target.x + this.target.vx * leadFactor;
+        const aimDx = aimX - this.bot.x;
+
+        this.desiredDir = aimDx >= 0 ? 1 : -1;
+
+        // 4. JUMP TIMING FOR STOMP
+        if (this.bot.onGround) {
+          // Optimal horizontal strike range is ~55 to 145 px away
+          const inStrikeRange = absDx > 45 && absDx < 155;
+          const targetNotTooHigh = dy < 95;
+
+          if (inStrikeRange && targetNotTooHigh) {
+            const jumpChance =
+              this.difficulty === "easy" ? 0.35 :
+              this.difficulty === "medium" ? 0.72 : 0.94;
+
+            if (Math.random() < jumpChance) {
+              this.wantsJump = true;
+              // Use full jump height if target is equal/higher, short hop if target is lower
+              this.holdJump = dy >= -10;
+            }
+          } else if (absDx <= 45 && dy >= -5) {
+            // Too close on the ground—jump up and over to reposition or stomp
+            if (Math.random() < (this.difficulty === "easy" ? 0.25 : 0.65)) {
+              this.wantsJump = true;
+              this.holdJump = true;
+            }
+          }
+        } else {
+          // Mid-air steering: fine-tune x alignment over the opponent's head
+          if (this.bot.y > this.target.y + 10) {
+            if (Math.abs(aimDx) < 8) {
+              this.desiredDir = 0; // Drop straight down onto their head!
+            } else {
+              this.desiredDir = aimDx > 0 ? 1 : -1;
+            }
+          }
+        }
+
+        // Easy mode occasional hesitation
+        if (this.difficulty === "easy" && Math.random() < 0.15) {
+          this.desiredDir = 0;
+        }
+      }
+    }
+
+    // =========================================================================
+    // 7. COLLISION DETECTION (Head Stomp + Side-to-Side Bump)
+    // =========================================================================
+    function checkHeadStomp(attacker, defender) {
+      const overlapX = Math.abs(attacker.x - defender.x) < (PLAYER_WIDTH * 0.92);
+      const attackerBottom = attacker.y - PLAYER_HEIGHT / 2;
+      const defenderTop = defender.y + PLAYER_HEIGHT / 2;
+
+      return (
+        overlapX &&
+        attacker.vy < -75 &&
+        attackerBottom <= defenderTop + 7 &&
+        attackerBottom >= defenderTop - 22
+      );
+    }
+
+    function resolveHorizontalBump(p1, p2) {
+      const dx = p2.x - p1.x;
+      const dy = Math.abs(p2.y - p1.y);
+      const minSep = PLAYER_WIDTH;
+
+      // Only bump horizontally if they are roughly on the same vertical level (not a stomp)
+      if (Math.abs(dx) < minSep && dy < PLAYER_HEIGHT * 0.65) {
+        const overlap = minSep - Math.abs(dx);
+        const dir = dx >= 0 ? 1 : -1;
+
+        p1.x -= dir * (overlap * 0.5);
+        p2.x += dir * (overlap * 0.5);
+
+        // Elastic velocity exchange
+        const tempVx = p1.vx;
+        p1.vx = p2.vx * 0.65 - dir * 95;
+        p2.vx = tempVx * 0.65 + dir * 95;
+
+        if (p1.bumpCooldown <= 0) {
+          sfx.playBump();
+          p1.bumpCooldown = 0.15;
+        }
+      }
+    }
+
+    // =========================================================================
+    // 8. GAME STATE & LOOP MANAGEMENT
+    // =========================================================================
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+
+    // Set internal logical resolution to 900x600 with crisp DPI scaling
+    function resizeCanvas() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = WORLD_W * dpr;
+      canvas.height = WORLD_H * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    resizeCanvas();
+    window.addEventListener("resize", resizeCanvas);
+
+    const p1 = new Player("p1", "Blue", "#38bdf8", "#0284c7", -220);
+    const p2 = new Player("p2", "Red",  "#fb7185", "#e11d48",  220);
+    const botAI = new BotAI(p2, p1);
+
+    const gameState = {
+      mode: "1p",          // "1p" | "2p"
+      difficulty: "medium",
+      winScore: 5,
+      scores: { p1: 0, p2: 0 },
+      phase: "menu",       // "menu" | "playing" | "roundPause" | "gameover"
+      roundResetTimer: 0
+    };
+
+    function loadRandomLevel() {
+      let idx;
+      do {
+        idx = Math.floor(Math.random() * LEVELS.length);
+      } while (idx === lastLevelIndex && LEVELS.length > 1);
+      lastLevelIndex = idx;
+      currentLevel = LEVELS[idx];
+    }
+
+    function startNewMatch() {
+      gameState.scores.p1 = 0;
+      gameState.scores.p2 = 0;
+      particles = [];
+      loadRandomLevel();
+      p1.reset();
+      p2.reset();
+      botAI.reset();
+      gameState.phase = "playing";
+      roundBannerText = currentLevel.name.toUpperCase();
+      roundBannerColor = "#e2e8f0";
+      roundBannerTimer = 1.1;
+
+      document.getElementById("start-overlay").classList.add("hidden");
+      document.getElementById("victory-overlay").classList.add("hidden");
+      updateModeBadge();
+    }
+
+    function handleStompWin(winnerKey) {
+      gameState.scores[winnerKey] += 1;
+      sfx.playStomp();
+
+      const loser = winnerKey === "p1" ? p2 : p1;
+      const winner = winnerKey === "p1" ? p1 : p2;
+
+      // Visual juice: explosion, bounce winner up, screen shake, brief hitstop
+      spawnExplosion(loser.x, loser.y, loser.color, 36);
+      winner.vy = 320;
+      winner.scaleX = 1.3;
+      winner.scaleY = 0.72;
+
+      shakeTimer = 0.28;
+      shakeIntensity = 9;
+      hitstopTimer = 0.08;
+
+      const winnerLabel =
+        winnerKey === "p1"
+          ? "BLUE"
+          : (gameState.mode === "1p" ? "BOT" : "RED");
+
+      roundBannerText = `${winnerLabel} STOMPED!`;
+      roundBannerColor = winner.color;
+      roundBannerTimer = 0.95;
+
+      // Hide stomped cube until next round
+      loser.y = -9999;
+
+      if (gameState.scores[winnerKey] >= gameState.winScore) {
+        gameState.phase = "roundPause";
+        gameState.roundResetTimer = 0.85;
+      } else {
+        gameState.phase = "roundPause";
+        gameState.roundResetTimer = 0.85;
+      }
+    }
+
+    function showVictoryScreen() {
+      gameState.phase = "gameover";
+      sfx.playVictory();
+
+      const p1Won = gameState.scores.p1 >= gameState.winScore;
+      const titleEl = document.getElementById("winner-title");
+      const badgeEl = document.getElementById("winner-badge");
+      const scoreEl = document.getElementById("winner-scoreline");
+
+      if (p1Won) {
+        titleEl.textContent = "BLUE WINS!";
+        titleEl.className = "font-arcade text-4xl sm:text-6xl font-bold text-sky-400 mb-2 drop-shadow";
+        badgeEl.textContent = gameState.mode === "1p" ? `Defeated ${gameState.difficulty.toUpperCase()} Bot` : "Player 1 Victory";
+      } else {
+        titleEl.textContent = gameState.mode === "1p" ? "BOT WINS!" : "RED WINS!";
+        titleEl.className = "font-arcade text-4xl sm:text-6xl font-bold text-rose-400 mb-2 drop-shadow";
+        badgeEl.textContent = gameState.mode === "1p" ? `${gameState.difficulty.toUpperCase()} AI Victory` : "Player 2 Victory";
+      }
+
+      scoreEl.textContent = `${gameState.scores.p1}  —  ${gameState.scores.p2}`;
+      document.getElementById("victory-overlay").classList.remove("hidden");
+    }
+
+    // =========================================================================
+    // 9. RENDERING PIPELINE
+    // =========================================================================
+    function drawArena() {
+      // Sky Gradient
+      const skyGrad = ctx.createLinearGradient(0, 0, 0, GROUND_SCREEN_Y);
+      skyGrad.addColorStop(0, currentLevel.bgTop);
+      skyGrad.addColorStop(1, currentLevel.bgBot);
+      ctx.fillStyle = skyGrad;
+      ctx.fillRect(0, 0, WORLD_W, WORLD_H);
+
+      // Subtle architectural grid
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.035)";
+      ctx.lineWidth = 1;
+      const gridStep = 45;
+      for (let gx = 0; gx <= WORLD_W; gx += gridStep) {
+        ctx.beginPath();
+        ctx.moveTo(gx, 0);
+        ctx.lineTo(gx, GROUND_SCREEN_Y);
+        ctx.stroke();
+      }
+      for (let gy = 0; gy <= GROUND_SCREEN_Y; gy += gridStep) {
+        ctx.beginPath();
+        ctx.moveTo(0, gy);
+        ctx.lineTo(WORLD_W, gy);
+        ctx.stroke();
+      }
+
+      // Arena Side Boundary Markers
+      const leftWallScreenX = WORLD_W / 2 + LEFT_BOUND - PLAYER_WIDTH / 2;
+      const rightWallScreenX = WORLD_W / 2 + RIGHT_BOUND + PLAYER_WIDTH / 2;
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.08)";
+      ctx.setLineDash([6, 6]);
+      ctx.beginPath();
+      ctx.moveTo(leftWallScreenX, 60);
+      ctx.lineTo(leftWallScreenX, GROUND_SCREEN_Y);
+      ctx.moveTo(rightWallScreenX, 60);
+      ctx.lineTo(rightWallScreenX, GROUND_SCREEN_Y);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Draw Hill (if radius > 0)
+      if (currentLevel.r > 0) {
+        const cxScreen = WORLD_W / 2 + currentLevel.cx;
+        const cyScreen = GROUND_SCREEN_Y - currentLevel.cy;
+        const r = currentLevel.r;
+
+        ctx.save();
+        // Clip above the ground floor so subsurface circle doesn't bleed below floor
+        ctx.beginPath();
+        ctx.rect(0, 0, WORLD_W, GROUND_SCREEN_Y);
+        ctx.clip();
+
+        // Hill fill gradient
+        const hillGrad = ctx.createLinearGradient(0, cyScreen - r, 0, GROUND_SCREEN_Y);
+        hillGrad.addColorStop(0, currentLevel.hillColor);
+        hillGrad.addColorStop(1, "#064e3b");
+
+        ctx.fillStyle = hillGrad;
+        ctx.beginPath();
+        ctx.arc(cxScreen, cyScreen, r, Math.PI, 0, false);
+        ctx.lineTo(cxScreen + r, GROUND_SCREEN_Y + 10);
+        ctx.lineTo(cxScreen - r, GROUND_SCREEN_Y + 10);
+        ctx.closePath();
+        ctx.fill();
+
+        // Glowing top grass rim
+        ctx.strokeStyle = currentLevel.hillRim;
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.arc(cxScreen, cyScreen, r, Math.PI, 0, false);
+        ctx.stroke();
+
+        ctx.restore();
+      }
+
+      // Ground Floor
+      const floorGrad = ctx.createLinearGradient(0, GROUND_SCREEN_Y, 0, WORLD_H);
+      floorGrad.addColorStop(0, "#1e293b");
+      floorGrad.addColorStop(1, "#090d16");
+      ctx.fillStyle = floorGrad;
+      ctx.fillRect(0, GROUND_SCREEN_Y, WORLD_W, WORLD_H - GROUND_SCREEN_Y);
+
+      // Ground top trim line
+      ctx.fillStyle = "#475569";
+      ctx.fillRect(0, GROUND_SCREEN_Y, WORLD_W, 3);
+    }
+
+    function drawHUD() {
+      ctx.save();
+
+      // Top Scoreboard Pill
+      const p2Label = gameState.mode === "1p" ? `BOT (${gameState.difficulty.toUpperCase()})` : "RED";
+
+      // Blue Score Badge
+      ctx.fillStyle = "rgba(15, 23, 42, 0.72)";
+      ctx.beginPath();
+      ctx.roundRect(24, 18, 175, 44, 12);
+      ctx.fill();
+      ctx.strokeStyle = "rgba(56, 189, 248, 0.35)";
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      ctx.fillStyle = "#38bdf8";
+      ctx.font = "700 13px 'Chakra Petch', sans-serif";
+      ctx.textAlign = "left";
+      ctx.fillText("BLUE (W A D)", 38, 36);
+
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "800 22px 'Chakra Petch', sans-serif";
+      ctx.textAlign = "right";
+      ctx.fillText(`${gameState.scores.p1}`, 184, 48);
+
+      // Center Arena & Target Info
+      ctx.fillStyle = "rgba(15, 23, 42, 0.65)";
+      ctx.beginPath();
+      ctx.roundRect(WORLD_W / 2 - 135, 18, 270, 44, 12);
+      ctx.fill();
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.1)";
+      ctx.stroke();
+
+      ctx.fillStyle = "#f8fafc";
+      ctx.font = "700 14px 'Chakra Petch', sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(currentLevel.name.toUpperCase(), WORLD_W / 2, 37);
+
+      ctx.fillStyle = "#94a3b8";
+      ctx.font = "600 11px 'Inter', sans-serif";
+      ctx.fillText(`FIRST TO ${gameState.winScore} STOMPS`, WORLD_W / 2, 53);
+
+      // Red / Bot Score Badge
+      ctx.fillStyle = "rgba(15, 23, 42, 0.72)";
+      ctx.beginPath();
+      ctx.roundRect(WORLD_W - 199, 18, 175, 44, 12);
+      ctx.fill();
+      ctx.strokeStyle = "rgba(251, 113, 133, 0.35)";
+      ctx.stroke();
+
+      ctx.fillStyle = "#fb7185";
+      ctx.font = "700 13px 'Chakra Petch', sans-serif";
+      ctx.textAlign = "right";
+      ctx.fillText(gameState.mode === "1p" ? p2Label : "RED (↑ ← →)", WORLD_W - 38, 36);
+
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "800 22px 'Chakra Petch', sans-serif";
+      ctx.textAlign = "left";
+      ctx.fillText(`${gameState.scores.p2}`, WORLD_W - 184, 48);
+
+      // Floating Round / Stomp Banner
+      if (roundBannerTimer > 0) {
+        const alpha = Math.min(1, roundBannerTimer * 2.2);
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.font = "italic 800 34px 'Chakra Petch', sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillStyle = "rgba(0, 0, 0, 0.55)";
+        ctx.fillText(roundBannerText, WORLD_W / 2 + 2, 132);
+        ctx.fillStyle = roundBannerColor;
+        ctx.fillText(roundBannerText, WORLD_W / 2, 130);
+        ctx.restore();
+      }
+
+      ctx.restore();
+    }
+
+    // =========================================================================
+    // 10. MAIN FIXED-TIMESTEP ANIMATION LOOP
+    // =========================================================================
+    let lastTime = performance.now();
+    let accumulator = 0;
+
+    function stepPhysics(dt) {
+      if (roundBannerTimer > 0) roundBannerTimer -= dt;
+      if (shakeTimer > 0) shakeTimer -= dt;
+
+      // Update particles in all active phases
+      particles = particles.filter((pt) => pt.update(dt));
+
+      if (hitstopTimer > 0) {
+        hitstopTimer -= dt;
+        return;
+      }
+
+      if (gameState.phase === "playing") {
+        if (gameState.mode === "1p") {
+          botAI.update(dt);
+        }
+
+        p1.update(dt);
+        p2.update(dt);
+
+        // Check head stomps first (prioritize stomp over horizontal bump)
+        if (checkHeadStomp(p1, p2)) {
+          handleStompWin("p1");
+        } else if (checkHeadStomp(p2, p1)) {
+          handleStompWin("p2");
+        } else {
+          resolveHorizontalBump(p1, p2);
+        }
+      } else if (gameState.phase === "roundPause") {
+        // Keep winner bouncing smoothly during celebration pause
+        if (p1.y > -500) p1.update(dt);
+        if (p2.y > -500) p2.update(dt);
+
+        gameState.roundResetTimer -= dt;
+        if (gameState.roundResetTimer <= 0) {
+          if (
+            gameState.scores.p1 >= gameState.winScore ||
+            gameState.scores.p2 >= gameState.winScore
+          ) {
+            showVictoryScreen();
+          } else {
+            loadRandomLevel();
+            p1.reset();
+            p2.reset();
+            botAI.reset();
+            gameState.phase = "playing";
+            roundBannerText = currentLevel.name.toUpperCase();
+            roundBannerColor = "#e2e8f0";
+            roundBannerTimer = 0.9;
+          }
+        }
+      }
+    }
+
+    function render() {
+      ctx.save();
+
+      // Apply screen shake offset
+      if (shakeTimer > 0) {
+        const mag = shakeIntensity * (shakeTimer / 0.28);
+        const sx = (Math.random() - 0.5) * 2 * mag;
+        const sy = (Math.random() - 0.5) * 2 * mag;
+        ctx.translate(sx, sy);
+      }
+
+      drawArena();
+
+      // Draw Players
+      if (p1.y > -500) p1.draw(ctx, p2);
+      if (p2.y > -500) p2.draw(ctx, p1);
+
+      // Draw Particles
+      for (const pt of particles) {
+        pt.draw(ctx);
+      }
+
+      drawHUD();
+
+      ctx.restore();
+    }
+
+    function gameLoop(now) {
+      const frameTime = Math.min((now - lastTime) / 1000, 0.1);
+      lastTime = now;
+      accumulator += frameTime;
+
+      while (accumulator >= FIXED_DT) {
+        stepPhysics(FIXED_DT);
+        accumulator -= FIXED_DT;
+      }
+
+      render();
+      requestAnimationFrame(gameLoop);
+    }
+
+    // =========================================================================
+    // 11. INPUT HANDLING & UI BINDINGS
+    // =========================================================================
+    window.addEventListener("keydown", (e) => {
+      const key = e.key;
+      if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", " "].includes(key)) {
+        e.preventDefault();
+      }
+
+      // Player 1 (WASD)
+      if (key === "a" || key === "A") p1.controls.left = true;
+      if (key === "d" || key === "D") p1.controls.right = true;
+      if ((key === "w" || key === "W") && !e.repeat) {
+        p1.triggerJump();
+      }
+
+      // Player 2 (Arrows - active in 2P mode)
+      if (gameState.mode === "2p") {
+        if (key === "ArrowLeft") p2.controls.left = true;
+        if (key === "ArrowRight") p2.controls.right = true;
+        if (key === "ArrowUp" && !e.repeat) {
+          p2.triggerJump();
+        }
+      }
+    });
+
+    window.addEventListener("keyup", (e) => {
+      const key = e.key;
+      if (key === "a" || key === "A") p1.controls.left = false;
+      if (key === "d" || key === "D") p1.controls.right = false;
+      if (key === "w" || key === "W") p1.releaseJump();
+
+      if (gameState.mode === "2p") {
+        if (key === "ArrowLeft") p2.controls.left = false;
+        if (key === "ArrowRight") p2.controls.right = false;
+        if (key === "ArrowUp") p2.releaseJump();
+      }
+    });
+
+    // Touch controls for P1 on mobile
+    function bindTouchButton(id, onDown, onUp) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.addEventListener("touchstart", (e) => { e.preventDefault(); onDown(); }, { passive: false });
+      el.addEventListener("touchend", (e) => { e.preventDefault(); onUp(); }, { passive: false });
+      el.addEventListener("mousedown", onDown);
+      el.addEventListener("mouseup", onUp);
+      el.addEventListener("mouseleave", onUp);
+    }
+
+    bindTouchButton("touch-left",  () => { p1.controls.left = true; },  () => { p1.controls.left = false; });
+    bindTouchButton("touch-right", () => { p1.controls.right = true; }, () => { p1.controls.right = false; });
+    bindTouchButton("touch-jump",  () => { p1.triggerJump(); },         () => { p1.releaseJump(); });
+
+    // UI Buttons & Selectors
+    function updateModeBadge() {
+      const badge = document.getElementById("mode-badge");
+      if (gameState.mode === "1p") {
+        const capDiff = gameState.difficulty.charAt(0).toUpperCase() + gameState.difficulty.slice(1);
+        badge.textContent = `1P vs Bot (${capDiff})`;
+      } else {
+        badge.textContent = "2 Players Local";
+      }
+    }
+
+    document.querySelectorAll(".diff-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        gameState.difficulty = btn.dataset.diff;
+        botAI.setDifficulty(gameState.difficulty);
+        document.querySelectorAll(".diff-btn").forEach((b) => {
+          const active = b.dataset.diff === gameState.difficulty;
+          b.className = active
+            ? "diff-btn flex-1 py-1.5 rounded-lg text-xs font-bold border border-sky-400 bg-sky-500/25 text-sky-200 transition"
+            : "diff-btn flex-1 py-1.5 rounded-lg text-xs font-bold border border-slate-700 bg-slate-800 text-slate-300 hover:bg-slate-700 transition";
+        });
+        updateModeBadge();
+      });
+    });
+
+    document.querySelectorAll(".win-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        gameState.winScore = parseInt(btn.dataset.win, 10);
+        document.getElementById("target-score-label").textContent = gameState.winScore;
+        document.querySelectorAll(".win-btn").forEach((b) => {
+          const active = parseInt(b.dataset.win, 10) === gameState.winScore;
+          b.className = active
+            ? "win-btn px-2.5 py-1 rounded bg-sky-500/25 border border-sky-400 text-sky-200 font-bold"
+            : "win-btn px-2.5 py-1 rounded bg-slate-800 border border-slate-700 text-slate-300 font-bold";
+        });
+      });
+    });
+
+    document.getElementById("start-1p").addEventListener("click", () => {
+      sfx.init();
+      gameState.mode = "1p";
+      botAI.setDifficulty(gameState.difficulty);
+      startNewMatch();
+    });
+
+    document.getElementById("start-2p").addEventListener("click", () => {
+      sfx.init();
+      gameState.mode = "2p";
+      startNewMatch();
+    });
+
+    document.getElementById("btn-rematch").addEventListener("click", () => {
+      startNewMatch();
+    });
+
+    document.getElementById("btn-change-mode").addEventListener("click", () => {
+      gameState.phase = "menu";
+      document.getElementById("victory-overlay").classList.add("hidden");
+      document.getElementById("start-overlay").classList.remove("hidden");
+    });
+
+    document.getElementById("btn-menu").addEventListener("click", () => {
+      gameState.phase = "menu";
+      document.getElementById("victory-overlay").classList.add("hidden");
+      document.getElementById("start-overlay").classList.remove("hidden");
+    });
+
+    document.getElementById("btn-sound").addEventListener("click", () => {
+      sfx.muted = !sfx.muted;
+      document.getElementById("sound-icon").textContent = sfx.muted ? "🔇" : "🔊";
+    });
+
+    // Initialize preview background and start loop
+    loadRandomLevel();
+    requestAnimationFrame(gameLoop);
+  </script>
+</body>
+</html>
