@@ -1,0 +1,1820 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>OCR J277: Cyber-Outbreak Defense</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #060913;
+            color: #f8fafc;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        .font-mono-code { font-family: 'JetBrains Mono', monospace; }
+
+        /* Neon & Arcade styling */
+        .glow-cyan { box-shadow: 0 0 24px rgba(6, 182, 212, 0.3); }
+        .glow-purple { box-shadow: 0 0 24px rgba(168, 85, 247, 0.3); }
+        .btn-arcade {
+            transition: all 0.14s ease;
+            border-bottom-width: 4px;
+        }
+        .btn-arcade:active:not(:disabled) {
+            transform: translateY(2px);
+            border-bottom-width: 2px;
+        }
+        .bit-switch {
+            transition: all 0.15s ease;
+        }
+        .bit-switch.active {
+            background: linear-gradient(180deg, #10b981 0%, #059669 100%);
+            border-color: #6ee7b7;
+            color: #ffffff;
+            box-shadow: 0 0 14px rgba(16, 185, 129, 0.6);
+            transform: translateY(-2px);
+        }
+        @keyframes popIn {
+            0% { transform: scale(0.93); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .animate-pop { animation: popIn 0.2s ease-out forwards; }
+
+        #game-canvas {
+            display: block;
+            width: 100vw;
+            height: 100vh;
+            cursor: crosshair;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ==================== FULLSCREEN GAME CANVAS ==================== -->
+    <canvas id="game-canvas"></canvas>
+
+    <!-- ==================== TOP IN-GAME HUD ==================== -->
+    <div id="hud-overlay" class="hidden fixed top-0 left-0 right-0 z-20 p-3 sm:p-4 pointer-events-none">
+        <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2 bg-slate-950/85 border border-slate-800/90 backdrop-blur-md rounded-2xl px-4 py-2.5 shadow-2xl pointer-events-auto">
+            <!-- Left: Track & Wave -->
+            <div class="flex items-center gap-3">
+                <span id="hud-paper-tag" class="px-2.5 py-1 rounded-lg bg-cyan-950 border border-cyan-700 text-cyan-300 font-mono-code text-xs font-extrabold">
+                    J277/01
+                </span>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span id="hud-wave" class="font-extrabold text-sm sm:text-base text-white">SECTOR 1</span>
+                        <span class="text-slate-600">•</span>
+                        <span id="hud-terminals" class="font-mono-code text-xs sm:text-sm font-bold text-amber-400">Terminals: 0/4</span>
+                    </div>
+                    <div id="hud-weapon" class="text-[11px] font-mono-code text-emerald-400">Weapon: Pulse Blaster Lv.1</div>
+                </div>
+            </div>
+
+            <!-- Center: Health & Shield Bars -->
+            <div class="flex items-center gap-4">
+                <div class="w-28 sm:w-36">
+                    <div class="flex justify-between text-[10px] font-mono-code font-bold mb-0.5">
+                        <span class="text-rose-400">HP</span>
+                        <span id="hud-hp-text" class="text-slate-300">100/100</span>
+                    </div>
+                    <div class="h-2.5 bg-slate-900 rounded-full overflow-hidden border border-slate-800">
+                        <div id="hud-hp-bar" class="h-full bg-gradient-to-r from-rose-500 to-emerald-400 transition-all duration-150" style="width: 100%;"></div>
+                    </div>
+                </div>
+
+                <!-- Auto-fire toggle & Sound -->
+                <button id="btn-autofire" onclick="toggleAutoFire()" class="px-2.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-[11px] font-mono-code font-bold text-cyan-300 transition" title="Toggle Auto-Fire (F)">
+                    AUTO-FIRE: OFF
+                </button>
+            </div>
+
+            <!-- Right: Score, Combo & Exit -->
+            <div class="flex items-center gap-3">
+                <div id="hud-combo" class="px-2.5 py-1 rounded-lg bg-amber-500/15 border border-amber-500/40 font-mono-code text-xs font-extrabold text-amber-300">
+                    x1
+                </div>
+                <div class="text-right">
+                    <span class="text-[10px] font-mono-code text-slate-400 block leading-none">SCORE</span>
+                    <span id="hud-score" class="font-mono-code font-extrabold text-base sm:text-xl text-emerald-400 leading-tight">0</span>
+                </div>
+                <button onclick="toggleSound()" class="p-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs" title="Mute/Unmute">
+                    <span id="hud-sound-icon">🔊</span>
+                </button>
+                <button onclick="abortToMenu()" class="px-2.5 py-1.5 rounded-xl bg-rose-950/80 hover:bg-rose-900 border border-rose-800 text-rose-300 text-xs font-bold">
+                    ✕
+                </button>
+            </div>
+        </div>
+
+        <!-- Contextual Action Prompt when near a Terminal -->
+        <div id="terminal-prompt" class="hidden mt-3 text-center">
+            <button onclick="triggerNearbyTerminal()" class="pointer-events-auto inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs sm:text-sm shadow-lg animate-bounce">
+                <span>⚡ PRESS [E] OR TAP HERE TO HACK TERMINAL</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Mobile Touch Controls (Visible on touch/small screens during gameplay) -->
+    <div id="mobile-controls" class="hidden fixed bottom-4 left-4 right-4 z-20 flex justify-between items-end pointer-events-none md:hidden">
+        <div id="joystick-zone" class="w-28 h-28 rounded-full bg-slate-900/60 border-2 border-cyan-500/40 relative pointer-events-auto flex items-center justify-center">
+            <div id="joystick-knob" class="w-11 h-11 rounded-full bg-cyan-400/80 shadow-lg"></div>
+        </div>
+        <div class="flex flex-col gap-2 pointer-events-auto">
+            <button onclick="triggerNearbyTerminal()" class="px-4 py-3 rounded-2xl bg-amber-500 text-slate-950 font-extrabold text-xs shadow-lg">
+                ⚡ HACK [E]
+            </button>
+        </div>
+    </div>
+
+    <!-- ==================== START MENU OVERLAY ==================== -->
+    <div id="screen-menu" class="fixed inset-0 z-30 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md overflow-y-auto">
+        <div class="max-w-4xl w-full bg-slate-900/95 border border-slate-800 rounded-3xl p-6 sm:p-8 shadow-2xl animate-pop my-auto">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-800 pb-6 mb-6">
+                <div>
+                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-rose-950/90 border border-rose-700/60 text-rose-300 font-mono-code text-xs font-bold mb-2">
+                        ☣️ SERVER ROOM BREACH // OCR GCSE J277
+                    </div>
+                    <h1 class="text-2xl sm:text-4xl font-extrabold text-white tracking-tight">
+                        CYBER-OUTBREAK <span class="text-cyan-400">DEFENSE</span>
+                    </h1>
+                    <p class="text-slate-400 text-sm mt-1">
+                        Blast malware zombies, survive the swarm, and hack all Server Terminals by solving OCR Computer Science tasks!
+                    </p>
+                </div>
+
+                <!-- Saved High Scores -->
+                <div class="bg-slate-950 border border-slate-800 rounded-2xl p-3.5 min-w-[210px] shrink-0">
+                    <div class="text-[11px] font-mono-code uppercase text-amber-400 font-bold mb-2">🏆 High Scores</div>
+                    <div class="space-y-1.5 text-xs">
+                        <div class="flex justify-between bg-slate-900 px-2.5 py-1.5 rounded-lg">
+                            <span class="text-cyan-300 font-bold">Paper 1</span>
+                            <span id="menu-hs-p1" class="font-mono-code font-extrabold text-white">0</span>
+                        </div>
+                        <div class="flex justify-between bg-slate-900 px-2.5 py-1.5 rounded-lg">
+                            <span class="text-purple-300 font-bold">Paper 2</span>
+                            <span id="menu-hs-p2" class="font-mono-code font-extrabold text-white">0</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Paper Selection Cards -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+                <!-- Paper 1 -->
+                <div class="bg-slate-950/90 border-2 border-cyan-500/40 hover:border-cyan-400 rounded-2xl p-5 transition glow-cyan flex flex-col justify-between">
+                    <div>
+                        <span class="px-2.5 py-0.5 rounded bg-cyan-950 text-cyan-300 font-mono-code text-xs font-bold border border-cyan-800">
+                            J277/01 // PAPER 1
+                        </span>
+                        <h2 class="text-xl font-extrabold text-white mt-2 mb-1">Computer Systems</h2>
+                        <p class="text-slate-400 text-xs sm:text-sm mb-4">
+                            Hack terminals covering CPU & FDE registers, RAM/ROM & secondary storage, networks, cyber security, and UK digital laws.
+                        </p>
+                    </div>
+                    <button onclick="startGame('p1')" class="w-full py-3 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 font-extrabold text-sm btn-arcade border-blue-800">
+                        ▶ DEPLOY: PAPER 1 MISSION
+                    </button>
+                </div>
+
+                <!-- Paper 2 -->
+                <div class="bg-slate-950/90 border-2 border-purple-500/40 hover:border-purple-400 rounded-2xl p-5 transition glow-purple flex flex-col justify-between">
+                    <div>
+                        <span class="px-2.5 py-0.5 rounded bg-purple-950 text-purple-300 font-mono-code text-xs font-bold border border-purple-800">
+                            J277/02 // PAPER 2
+                        </span>
+                        <h2 class="text-xl font-extrabold text-white mt-2 mb-1">Computational Thinking & Programming</h2>
+                        <p class="text-slate-400 text-xs sm:text-sm mb-4">
+                            Hack terminals with 8-bit binary/hex switches, interactive logic gates, OCR pseudocode debugging, and SQL query builders.
+                        </p>
+                    </div>
+                    <button onclick="startGame('p2')" class="w-full py-3 rounded-xl bg-gradient-to-r from-purple-500 to-indigo-600 hover:from-purple-400 hover:to-indigo-500 text-white font-extrabold text-sm btn-arcade border-indigo-900">
+                        ▶ DEPLOY: PAPER 2 MISSION
+                    </button>
+                </div>
+            </div>
+
+            <!-- Controls & Powerups Guide -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs bg-slate-950/80 border border-slate-800 rounded-2xl p-3.5 text-slate-300">
+                <div><strong class="text-cyan-400 font-mono-code">WASD / Arrows</strong><br>Move Technician</div>
+                <div><strong class="text-cyan-400 font-mono-code">Mouse + Click</strong><br>Aim & Shoot (F: Auto)</div>
+                <div><strong class="text-amber-400 font-mono-code">E / Space</strong><br>Hack Glowing Terminal</div>
+                <div><strong class="text-emerald-400 font-mono-code">Terminal Hacks</strong><br>Upgrade Gun + Heal HP</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== TERMINAL HACK MINIGAME MODAL ==================== -->
+    <div id="modal-terminal" class="hidden fixed inset-0 z-40 flex items-center justify-center p-3 sm:p-5 bg-slate-950/85 backdrop-blur-md overflow-y-auto">
+        <div class="max-w-2xl w-full bg-slate-900 border-2 border-cyan-500/60 rounded-3xl p-5 sm:p-7 shadow-2xl animate-pop my-auto">
+            <!-- Terminal Header -->
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3 mb-4">
+                <div class="flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping"></span>
+                    <span id="term-badge" class="font-mono-code text-xs font-extrabold text-cyan-400 uppercase">
+                        TERMINAL OVERRIDE // OCR J277
+                    </span>
+                </div>
+                <span class="font-mono-code text-xs text-slate-400">ZOMBIES PAUSED</span>
+            </div>
+
+            <!-- Dynamic Minigame Content -->
+            <div id="term-body" class="space-y-4"></div>
+
+            <!-- Instant Mark-Scheme Feedback Banner -->
+            <div id="term-feedback" class="hidden mt-5 rounded-2xl p-4 border-2">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <h4 id="term-fb-title" class="font-extrabold text-base"></h4>
+                        <p id="term-fb-exp" class="text-xs sm:text-sm text-slate-200 mt-1 leading-relaxed"></p>
+                    </div>
+                    <button onclick="closeTerminalModal()" class="px-5 py-2.5 rounded-xl bg-white hover:bg-slate-200 text-slate-950 font-extrabold text-xs sm:text-sm shrink-0 btn-arcade border-slate-400">
+                        Resume Combat ➔
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== GAME OVER / SUMMARY MODAL ==================== -->
+    <div id="screen-gameover" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/90 backdrop-blur-md overflow-y-auto">
+        <div class="max-w-2xl w-full bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 shadow-2xl text-center space-y-5 animate-pop my-auto">
+            <div id="go-record-badge" class="hidden inline-block px-4 py-1 rounded-full bg-amber-500/20 border border-amber-400 text-amber-300 font-mono-code text-xs font-extrabold">
+                🏆 NEW PERSONAL HIGH SCORE!
+            </div>
+
+            <div>
+                <h2 class="text-3xl sm:text-4xl font-extrabold text-white">SYSTEM OVERRUN</h2>
+                <p id="go-subtitle" class="text-slate-400 text-sm mt-1">Paper 1: Computer Systems (J277/01)</p>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <div class="bg-slate-950 border border-slate-800 rounded-2xl p-3">
+                    <span class="text-[11px] font-mono-code text-slate-400 block">FINAL SCORE</span>
+                    <span id="go-score" class="text-xl sm:text-2xl font-mono-code font-extrabold text-emerald-400">0</span>
+                </div>
+                <div class="bg-slate-950 border border-slate-800 rounded-2xl p-3">
+                    <span class="text-[11px] font-mono-code text-slate-400 block">ZOMBIES BLASTED</span>
+                    <span id="go-kills" class="text-xl sm:text-2xl font-mono-code font-extrabold text-rose-400">0</span>
+                </div>
+                <div class="bg-slate-950 border border-slate-800 rounded-2xl p-3">
+                    <span class="text-[11px] font-mono-code text-slate-400 block">TERMINALS HACKED</span>
+                    <span id="go-hacks" class="text-xl sm:text-2xl font-mono-code font-extrabold text-cyan-400">0</span>
+                </div>
+                <div class="bg-slate-950 border border-slate-800 rounded-2xl p-3">
+                    <span class="text-[11px] font-mono-code text-slate-400 block">QUIZ ACCURACY</span>
+                    <span id="go-acc" class="text-xl sm:text-2xl font-mono-code font-extrabold text-purple-400">0%</span>
+                </div>
+            </div>
+
+            <!-- Personalized OCR Revision Diagnostics -->
+            <div class="bg-slate-950 border border-slate-800 rounded-2xl p-4 text-left">
+                <h3 class="text-xs font-mono-code uppercase text-slate-400 font-bold mb-2">
+                    📋 OCR J277 Revision Diagnostics
+                </h3>
+                <div id="go-diagnostics" class="text-xs sm:text-sm text-slate-300 space-y-1.5"></div>
+            </div>
+
+            <div class="flex flex-col sm:flex-row gap-3 justify-center pt-1">
+                <button id="btn-play-again" class="px-7 py-3.5 rounded-2xl bg-gradient-to-r from-cyan-500 to-emerald-500 hover:from-cyan-400 hover:to-emerald-400 text-slate-950 font-extrabold text-sm btn-arcade border-emerald-800">
+                    ↻ Redeploy Mission
+                </button>
+                <button onclick="abortToMenu()" class="px-7 py-3.5 rounded-2xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-sm btn-arcade border-slate-950">
+                    ☰ Change Paper
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== GAME ENGINE & OCR J277 TASK BANK ==================== -->
+    <script>
+        /* ============================================================================
+           1. WEB AUDIO API RETRO SYNTHESIZER
+           ============================================================================ */
+        let soundEnabled = true;
+        let audioCtx = null;
+
+        function ensureAudio() {
+            if (!audioCtx) {
+                const AC = window.AudioContext || window.webkitAudioContext;
+                if (AC) audioCtx = new AC();
+            }
+            if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            document.getElementById('hud-sound-icon').textContent = soundEnabled ? '🔊' : '🔇';
+        }
+
+        function playSynth(freq, type, duration, vol = 0.12, delay = 0, endFreq = null) {
+            if (!soundEnabled) return;
+            try {
+                ensureAudio();
+                if (!audioCtx) return;
+                const now = audioCtx.currentTime + delay;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, now);
+                if (endFreq) osc.frequency.exponentialRampToValueAtTime(endFreq, now + duration);
+                gain.gain.setValueAtTime(vol, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(now);
+                osc.stop(now + duration);
+            } catch (e) {}
+        }
+
+        const sfx = {
+            shoot: () => playSynth(680, 'sawtooth', 0.08, 0.07, 0, 180),
+            hit: () => playSynth(190, 'square', 0.06, 0.08, 0, 90),
+            zombieDie: () => playSynth(140, 'sawtooth', 0.16, 0.11, 0, 45),
+            pickup: () => {
+                playSynth(587.33, 'sine', 0.08, 0.1, 0);
+                playSynth(880, 'sine', 0.12, 0.1, 0.06);
+            },
+            playerHurt: () => playSynth(130, 'sawtooth', 0.22, 0.16, 0, 55),
+            terminalOpen: () => {
+                playSynth(440, 'triangle', 0.08, 0.12, 0);
+                playSynth(659.25, 'triangle', 0.12, 0.12, 0.07);
+            },
+            hackSuccess: () => {
+                playSynth(523.25, 'triangle', 0.1, 0.15, 0);
+                playSynth(659.25, 'triangle', 0.1, 0.15, 0.08);
+                playSynth(783.99, 'triangle', 0.12, 0.15, 0.16);
+                playSynth(1046.5, 'triangle', 0.25, 0.16, 0.24);
+            },
+            hackFail: () => {
+                playSynth(210, 'sawtooth', 0.18, 0.15, 0);
+                playSynth(155, 'sawtooth', 0.28, 0.15, 0.14);
+            }
+        };
+
+        /* ============================================================================
+           2. OCR GCSE COMPUTER SCIENCE (J277) TERMINAL MINIGAME BANK
+           ============================================================================ */
+        const TERMINAL_TASKS = {
+            // -------------------- PAPER 1: COMPUTER SYSTEMS (J277/01) --------------------
+            p1: [
+                {
+                    type: 'mcq',
+                    topic: '1.1 Systems Architecture (CPU Registers)',
+                    badge: 'CPU FDE CYCLE // REGISTER',
+                    prompt: 'Which register holds the memory address of the NEXT instruction to be fetched from RAM?',
+                    options: ['Program Counter (PC)', 'Memory Data Register (MDR)', 'Accumulator (ACC)', 'Arithmetic Logic Unit (ALU)'],
+                    answer: 'Program Counter (PC)',
+                    explanation: 'The Program Counter (PC) holds the address of the next instruction and increments during each Fetch-Decode-Execute cycle.'
+                },
+                {
+                    type: 'mcq',
+                    topic: '1.1 Systems Architecture (CPU Registers)',
+                    badge: 'CPU FDE CYCLE // REGISTER',
+                    prompt: 'Which register temporarily stores the results of calculations carried out by the ALU?',
+                    options: ['Accumulator (ACC)', 'Memory Address Register (MAR)', 'Control Unit (CU)', 'Program Counter (PC)'],
+                    answer: 'Accumulator (ACC)',
+                    explanation: 'The Accumulator (ACC) stores intermediate arithmetic and logical results produced by the ALU.'
+                },
+                {
+                    type: 'mcq',
+                    topic: '1.1 Systems Architecture (CPU Registers)',
+                    badge: 'CPU FDE CYCLE // REGISTER',
+                    prompt: 'Which register holds the actual data or instruction just fetched from RAM before it is decoded?',
+                    options: ['Memory Data Register (MDR)', 'Memory Address Register (MAR)', 'Program Counter (PC)', 'Cache'],
+                    answer: 'Memory Data Register (MDR)',
+                    explanation: 'The Memory Data Register (MDR) acts as a buffer storing data/instructions transferred via the data bus.'
+                },
+                {
+                    type: 'mcq',
+                    topic: '1.2 Memory & Secondary Storage',
+                    badge: '1.2 PRIMARY MEMORY',
+                    prompt: 'Why does a computer need ROM (Read Only Memory) in addition to RAM?',
+                    options: [
+                        'ROM is non-volatile and stores the BIOS/bootstrap loader to start the computer',
+                        'ROM stores currently open applications faster than CPU cache',
+                        'ROM acts as virtual memory when the hard drive is full',
+                        'ROM stores user documents permanently when edited'
+                    ],
+                    answer: 'ROM is non-volatile and stores the BIOS/bootstrap loader to start the computer',
+                    explanation: 'ROM retains its contents without power (non-volatile) and holds the startup instructions needed to boot the OS.'
+                },
+                {
+                    type: 'mcq',
+                    topic: '1.2 Memory & Secondary Storage',
+                    badge: '1.2 SECONDARY STORAGE',
+                    prompt: 'A school needs durable, fast, silent storage with no moving parts for portable laptops. Which is best?',
+                    options: ['Solid State Drive (SSD)', 'Magnetic Hard Disk Drive (HDD)', 'Blu-ray Optical Disc', 'Magnetic Tape'],
+                    answer: 'Solid State Drive (SSD)',
+                    explanation: 'SSDs use flash memory with no moving parts, making them shock-resistant, fast, and energy-efficient for laptops.'
+                },
+                {
+                    type: 'mcq',
+                    topic: '1.3 Networks & Protocols',
+                    badge: '1.3 NETWORK PROTOCOLS',
+                    prompt: 'What is the main role of DNS (Domain Name System) when you type a web address into a browser?',
+                    options: [
+                        'Translates human-readable domain names into IP addresses',
+                        'Encrypts packets using SSL/TLS certificates',
+                        'Assigns dynamic MAC addresses to network switches',
+                        'Blocks incoming DDoS traffic at the router'
+                    ],
+                    answer: 'Translates human-readable domain names into IP addresses',
+                    explanation: 'DNS servers look up domain names (e.g., ocr.org.uk) and return the matching IP address so packets can be routed.'
+                },
+                {
+                    type: 'mcq',
+                    topic: '1.4 Network Security',
+                    badge: '1.4 CYBER SECURITY',
+                    prompt: 'An attacker enters malicious database commands into a website login box to dump user passwords. What attack is this?',
+                    options: ['SQL Injection', 'DDoS Attack', 'Brute-Force Attack', 'Pharming'],
+                    answer: 'SQL Injection',
+                    explanation: 'SQL Injection exploits unvalidated input fields to run rogue SQL statements on the backend database.'
+                },
+                {
+                    type: 'mcq',
+                    topic: '1.4 Network Security',
+                    badge: '1.4 NETWORK DEFENCE',
+                    prompt: 'Which security measure monitors incoming/outgoing network packets and blocks unauthorised ports or IP addresses?',
+                    options: ['Firewall', 'Defragmentation', 'File Compression', 'Device Driver'],
+                    answer: 'Firewall',
+                    explanation: 'A firewall inspects packet headers against configured security rules to block unauthorised network traffic.'
+                },
+                {
+                    type: 'mcq',
+                    topic: '1.5 Systems Software',
+                    badge: '1.5 UTILITY SOFTWARE',
+                    prompt: 'How does defragmentation improve the performance of a magnetic Hard Disk Drive (HDD)?',
+                    options: [
+                        'Groups split file fragments into contiguous blocks so the read/write head moves less',
+                        'Deletes duplicate system files to double RAM capacity',
+                        'Compresses files into ZIP archives automatically',
+                        'Encrypts all free sectors on the platter'
+                    ],
+                    answer: 'Groups split file fragments into contiguous blocks so the read/write head moves less',
+                    explanation: 'Contiguous file storage reduces physical movement of the HDD read/write head, speeding up file access.'
+                },
+                {
+                    type: 'mcq',
+                    topic: '1.6 Ethical, Legal & Cultural',
+                    badge: '1.6 UK LEGISLATION',
+                    prompt: 'Which UK Act makes it illegal to gain unauthorised access to a computer system or deploy malware?',
+                    options: [
+                        'Computer Misuse Act 1990',
+                        'Data Protection Act 2018',
+                        'Copyright, Designs and Patents Act 1988',
+                        'Freedom of Information Act 2000'
+                    ],
+                    answer: 'Computer Misuse Act 1990',
+                    explanation: 'The Computer Misuse Act 1990 criminalises hacking (unauthorised access) and impairing computer systems.'
+                },
+                {
+                    type: 'mcq',
+                    topic: '1.6 Ethical, Legal & Cultural',
+                    badge: '1.6 UK LEGISLATION',
+                    prompt: 'A company sells customer emails without consent and fails to keep records secure. Which UK law is breached?',
+                    options: [
+                        'Data Protection Act 2018 (GDPR)',
+                        'Computer Misuse Act 1990',
+                        'Copyright, Designs and Patents Act 1988',
+                        'Creative Commons Act'
+                    ],
+                    answer: 'Data Protection Act 2018 (GDPR)',
+                    explanation: 'The Data Protection Act 2018 enforces strict rules on lawful processing, consent, and security of personal data.'
+                }
+            ],
+
+            // -------------------- PAPER 2: COMPUTATIONAL THINKING & PROGRAMMING (J277/02) --------------------
+            p2: [
+                {
+                    type: 'binary',
+                    topic: '2.6 Data Representation (Binary & Hex)',
+                    badge: '2.6 8-BIT BINARY HACK',
+                    prompt: 'Toggle the 8-bit switches to represent the Denary number:',
+                    targetDenary: 45,
+                    explanation: '45 = 32 + 8 + 4 + 1 → 8-bit binary: 00101101.'
+                },
+                {
+                    type: 'binary',
+                    topic: '2.6 Data Representation (Binary & Hex)',
+                    badge: '2.6 8-BIT BINARY HACK',
+                    prompt: 'Toggle the 8-bit switches to represent Hexadecimal 3A:',
+                    targetDenary: 58,
+                    explanation: 'Hex 3 = 3×16 (48), Hex A = 10. 48 + 10 = 58 → Binary: 00111010.'
+                },
+                {
+                    type: 'binary',
+                    topic: '2.6 Data Representation (Binary Shifts)',
+                    badge: '2.6 BINARY SHIFT',
+                    prompt: 'Perform a LEFT binary shift of 1 place on 00010111 (23). Set the new 8-bit value:',
+                    targetDenary: 46,
+                    explanation: 'A left shift of 1 place multiplies by 2 (23 × 2 = 46) → 00101110.'
+                },
+                {
+                    type: 'binary',
+                    topic: '2.6 Data Representation (Binary & Hex)',
+                    badge: '2.6 8-BIT BINARY HACK',
+                    prompt: 'Toggle the 8-bit switches to represent the Denary number:',
+                    targetDenary: 170,
+                    explanation: '170 = 128 + 32 + 8 + 2 → Alternating pattern: 10101010.'
+                },
+                {
+                    type: 'logic',
+                    topic: '2.4 Boolean Logic Circuits',
+                    badge: '2.4 LOGIC GATE BYPASS',
+                    prompt: 'Set inputs A and B so that the circuit outputs Q = 1:',
+                    gate: 'AND',
+                    targetQ: 1,
+                    explanation: 'An AND gate outputs 1 ONLY when both inputs A = 1 and B = 1.'
+                },
+                {
+                    type: 'logic',
+                    topic: '2.4 Boolean Logic Circuits',
+                    badge: '2.4 LOGIC GATE BYPASS',
+                    prompt: 'Set inputs A and B so that this combined (OR → NOT) circuit outputs Q = 1:',
+                    gate: 'NOR',
+                    targetQ: 1,
+                    explanation: 'To get Q = 1 out of the NOT gate, the OR gate must output 0 — which only happens when A = 0 and B = 0.'
+                },
+                {
+                    type: 'logic',
+                    topic: '2.4 Boolean Logic Circuits',
+                    badge: '2.4 LOGIC GATE BYPASS',
+                    prompt: 'Set inputs A and B so that this combined (AND → NOT) circuit outputs Q = 0:',
+                    gate: 'NAND',
+                    targetQ: 0,
+                    explanation: 'To get Q = 0 out of the NOT gate, the AND gate must output 1 — requiring both A = 1 and B = 1.'
+                },
+                {
+                    type: 'sql',
+                    topic: '2.2 SQL Databases',
+                    badge: '2.2 SQL QUERY OVERRIDE',
+                    prompt: 'Construct the SQL query to select Name and Score from table Players where Level is greater than 5:',
+                    tokens: ['SELECT', 'Name, Score', 'FROM', 'Players', 'WHERE', 'Level > 5'],
+                    distractors: ['GET', 'TABLE', 'SORT'],
+                    explanation: 'Standard OCR SQL syntax follows: SELECT [columns] FROM [table] WHERE [condition].'
+                },
+                {
+                    type: 'sql',
+                    topic: '2.2 SQL Databases',
+                    badge: '2.2 SQL QUERY OVERRIDE',
+                    prompt: 'Construct the SQL query to retrieve all fields (*) from table Servers where Status equals "Online":',
+                    tokens: ['SELECT', '*', 'FROM', 'Servers', 'WHERE', 'Status = "Online"'],
+                    distractors: ['ALL', 'FIND', 'IN'],
+                    explanation: 'SELECT * returns every column from the Servers table matching the WHERE filter.'
+                },
+                {
+                    type: 'mcq',
+                    topic: '2.1 Algorithms (Searching & Sorting)',
+                    badge: '2.1 SEARCH ALGORITHMS',
+                    prompt: 'What essential precondition is required before running a Binary Search on a list?',
+                    options: [
+                        'The list must already be sorted in order',
+                        'The list must contain an even number of items',
+                        'The list must only contain integers',
+                        'The list must have no duplicate values'
+                    ],
+                    answer: 'The list must already be sorted in order',
+                    explanation: 'Binary Search works by comparing the midpoint and discarding half the list; this only works if the data is sorted.'
+                },
+                {
+                    type: 'mcq',
+                    topic: '2.2 Programming Fundamentals',
+                    badge: '2.2 OCR EXAM REFERENCE LANGUAGE',
+                    code: 'x = 23 MOD 5\ny = 23 DIV 5\nprint(x + y)',
+                    prompt: 'What value is printed by this OCR Exam Reference Language code?',
+                    options: ['7', '4', '3', '8'],
+                    answer: '7',
+                    explanation: '23 MOD 5 gives remainder 3; 23 DIV 5 gives whole quotient 4. 3 + 4 = 7.'
+                },
+                {
+                    type: 'mcq',
+                    topic: '2.2 Programming Fundamentals',
+                    badge: '2.2 STRING MANIPULATION',
+                    code: 'code = "CYBER2026"\nprint(code.substring(5, 4))',
+                    prompt: 'What does this OCR Exam Reference Language snippet output?',
+                    options: ['2026', 'R202', 'CYBE', 'Error'],
+                    answer: '2026',
+                    explanation: 'In OCR ERL, substring(startIndex, length) starts at index 5 ("2") and extracts 4 characters: "2026".'
+                }
+            ]
+        };
+
+        /* ============================================================================
+           3. CANVAS & TOP-DOWN SHOOTER STATE
+           ============================================================================ */
+        const canvas = document.getElementById('game-canvas');
+        const ctx = canvas.getContext('2d');
+
+        let W = window.innerWidth;
+        let H = window.innerHeight;
+
+        function resizeCanvas() {
+            W = window.innerWidth;
+            H = window.innerHeight;
+            canvas.width = W;
+            canvas.height = H;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        const keys = {};
+        const mouse = { x: W / 2, y: H / 2, down: false };
+        let joystickVec = { x: 0, y: 0 };
+
+        const state = {
+            running: false,
+            pausedForTerminal: false,
+            paper: 'p1',
+            wave: 1,
+            score: 0,
+            combo: 1,
+            kills: 0,
+            hacksCompleted: 0,
+            quizAnswered: 0,
+            quizCorrect: 0,
+            missedTopics: new Set(),
+            autoFire: false,
+            screenShake: 0,
+            lastTime: 0,
+            spawnTimer: 0,
+            usedTaskIndices: [],
+            activeTerminal: null,
+            currentTask: null,
+            // Interactive sub-states
+            bitArray: [0,0,0,0,0,0,0,0],
+            logicA: 0,
+            logicB: 0,
+            sqlSelected: []
+        };
+
+        const player = {
+            x: 0,
+            y: 0,
+            r: 18,
+            speed: 270,
+            hp: 100,
+            maxHp: 100,
+            angle: 0,
+            fireCooldown: 0,
+            weaponLevel: 1, // 1: Single, 2: Rapid, 3: Triple Spread, 4+: Hyper Plasma
+            invulnTimer: 0
+        };
+
+        let bullets = [];
+        let zombies = [];
+        let terminals = [];
+        let obstacles = [];
+        let pickups = [];
+        let particles = [];
+        let floatingTexts = [];
+
+        /* ============================================================================
+           4. INPUT HANDLING (KEYBOARD, MOUSE & TOUCH JOYSTICK)
+           ============================================================================ */
+        window.addEventListener('keydown', (e) => {
+            keys[e.code] = true;
+            if (e.code === 'KeyF' && state.running && !state.pausedForTerminal) {
+                toggleAutoFire();
+            }
+            if ((e.code === 'KeyE' || e.code === 'Space') && state.running && !state.pausedForTerminal) {
+                triggerNearbyTerminal();
+            }
+        });
+
+        window.addEventListener('keyup', (e) => {
+            keys[e.code] = false;
+        });
+
+        canvas.addEventListener('mousemove', (e) => {
+            mouse.x = e.clientX;
+            mouse.y = e.clientY;
+        });
+
+        canvas.addEventListener('mousedown', (e) => {
+            if (e.button === 0) {
+                mouse.down = true;
+                ensureAudio();
+            }
+        });
+
+        window.addEventListener('mouseup', () => {
+            mouse.down = false;
+        });
+
+        // Touch aiming on canvas
+        canvas.addEventListener('touchstart', (e) => {
+            if (!state.running || state.pausedForTerminal) return;
+            const t = e.touches[0];
+            mouse.x = t.clientX;
+            mouse.y = t.clientY;
+            mouse.down = true;
+        }, { passive: true });
+
+        canvas.addEventListener('touchmove', (e) => {
+            if (!state.running || state.pausedForTerminal) return;
+            const t = e.touches[0];
+            mouse.x = t.clientX;
+            mouse.y = t.clientY;
+        }, { passive: true });
+
+        canvas.addEventListener('touchend', () => {
+            mouse.down = false;
+        });
+
+        // Virtual Joystick for Mobile Movement
+        const joyZone = document.getElementById('joystick-zone');
+        const joyKnob = document.getElementById('joystick-knob');
+        let joyActive = false;
+
+        joyZone.addEventListener('touchstart', (e) => {
+            e.stopPropagation();
+            joyActive = true;
+            updateJoystick(e.touches[0]);
+        }, { passive: true });
+
+        joyZone.addEventListener('touchmove', (e) => {
+            e.stopPropagation();
+            if (joyActive) updateJoystick(e.touches[0]);
+        }, { passive: true });
+
+        joyZone.addEventListener('touchend', (e) => {
+            e.stopPropagation();
+            joyActive = false;
+            joystickVec = { x: 0, y: 0 };
+            joyKnob.style.transform = 'translate(0px, 0px)';
+        });
+
+        function updateJoystick(touch) {
+            const rect = joyZone.getBoundingClientRect();
+            const cx = rect.left + rect.width / 2;
+            const cy = rect.top + rect.height / 2;
+            let dx = touch.clientX - cx;
+            let dy = touch.clientY - cy;
+            const maxDist = 36;
+            const dist = Math.hypot(dx, dy);
+            if (dist > maxDist) {
+                dx = (dx / dist) * maxDist;
+                dy = (dy / dist) * maxDist;
+            }
+            joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+            joystickVec = { x: dx / maxDist, y: dy / maxDist };
+        }
+
+        function toggleAutoFire() {
+            state.autoFire = !state.autoFire;
+            const btn = document.getElementById('btn-autofire');
+            btn.textContent = `AUTO-FIRE: ${state.autoFire ? 'ON' : 'OFF'}`;
+            btn.className = state.autoFire
+                ? 'px-2.5 py-1.5 rounded-xl bg-emerald-950 border border-emerald-500 text-[11px] font-mono-code font-bold text-emerald-300 transition'
+                : 'px-2.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-[11px] font-mono-code font-bold text-cyan-300 transition';
+        }
+
+        /* ============================================================================
+           5. HIGH SCORES & ARENA SETUP
+           ============================================================================ */
+        function loadHighScores() {
+            const hs = JSON.parse(localStorage.getItem('ocr_j277_shooter_hs') || '{"p1":0,"p2":0}');
+            document.getElementById('menu-hs-p1').textContent = hs.p1.toLocaleString();
+            document.getElementById('menu-hs-p2').textContent = hs.p2.toLocaleString();
+            return hs;
+        }
+
+        function saveHighScore(paper, score) {
+            const hs = loadHighScores();
+            let record = false;
+            if (score > (hs[paper] || 0)) {
+                hs[paper] = score;
+                localStorage.setItem('ocr_j277_shooter_hs', JSON.stringify(hs));
+                loadHighScores();
+                record = true;
+            }
+            return record;
+        }
+
+        function setupSector(waveNum) {
+            state.wave = waveNum;
+            bullets = [];
+            pickups = [];
+
+            // Center player
+            player.x = W / 2;
+            player.y = H / 2;
+
+            // Server rack cover obstacles placed symmetrically
+            const padX = Math.max(130, W * 0.22);
+            const padY = Math.max(130, H * 0.24);
+            obstacles = [
+                { x: padX - 45, y: padY - 22, w: 90, h: 44 },
+                { x: W - padX - 45, y: padY - 22, w: 90, h: 44 },
+                { x: padX - 45, y: H - padY - 22, w: 90, h: 44 },
+                { x: W - padX - 45, y: H - padY - 22, w: 90, h: 44 }
+            ];
+
+            // Place 4 Glowing Revision Terminals around the arena
+            const marginX = Math.max(95, W * 0.13);
+            const marginY = Math.max(115, H * 0.16);
+            const positions = [
+                { x: marginX, y: marginY + 25 },
+                { x: W - marginX, y: marginY + 25 },
+                { x: marginX, y: H - marginY },
+                { x: W - marginX, y: H - marginY }
+            ];
+
+            terminals = positions.map((pos, idx) => ({
+                id: idx,
+                x: pos.x,
+                y: pos.y,
+                r: 24,
+                hacked: false,
+                pulse: idx * 1.5
+            }));
+
+            // Spawn initial wave of zombies from edges
+            const initialCount = 4 + waveNum * 2;
+            for (let i = 0; i < initialCount; i++) {
+                spawnZombie();
+            }
+
+            addFloatingText(W / 2, H / 2 - 50, `SECTOR ${waveNum} // HACK ALL 4 TERMINALS!`, '#38bdf8', 1.6);
+            updateHUD();
+        }
+
+        function startGame(paper) {
+            ensureAudio();
+            state.running = true;
+            state.pausedForTerminal = false;
+            state.paper = paper;
+            state.score = 0;
+            state.combo = 1;
+            state.kills = 0;
+            state.hacksCompleted = 0;
+            state.quizAnswered = 0;
+            state.quizCorrect = 0;
+            state.missedTopics = new Set();
+            state.usedTaskIndices = [];
+            state.screenShake = 0;
+
+            player.hp = 100;
+            player.maxHp = 100;
+            player.weaponLevel = 1;
+            player.invulnTimer = 1.0;
+
+            zombies = [];
+            particles = [];
+            floatingTexts = [];
+
+            document.getElementById('hud-paper-tag').textContent = paper === 'p1' ? 'J277/01 PAPER 1' : 'J277/02 PAPER 2';
+            document.getElementById('screen-menu').classList.add('hidden');
+            document.getElementById('screen-gameover').classList.add('hidden');
+            document.getElementById('modal-terminal').classList.add('hidden');
+            document.getElementById('hud-overlay').classList.remove('hidden');
+            document.getElementById('mobile-controls').classList.remove('hidden');
+
+            setupSector(1);
+            state.lastTime = performance.now();
+            requestAnimationFrame(gameLoop);
+        }
+
+        function abortToMenu() {
+            state.running = false;
+            state.pausedForTerminal = false;
+            document.getElementById('hud-overlay').classList.add('hidden');
+            document.getElementById('mobile-controls').classList.add('hidden');
+            document.getElementById('modal-terminal').classList.add('hidden');
+            document.getElementById('screen-gameover').classList.add('hidden');
+            document.getElementById('screen-menu').classList.remove('hidden');
+            loadHighScores();
+        }
+
+        /* ============================================================================
+           6. ENTITY SPAWNING & COMBAT MECHANICS
+           ============================================================================ */
+        function spawnZombie(forcedType = null) {
+            // Spawn along arena perimeter
+            let x, y;
+            const side = Math.floor(Math.random() * 4);
+            if (side === 0) { x = Math.random() * W; y = -25; }
+            else if (side === 1) { x = W + 25; y = Math.random() * H; }
+            else if (side === 2) { x = Math.random() * W; y = H + 25; }
+            else { x = -25; y = Math.random() * H; }
+
+            // Choose Malware Zombie Archetype
+            const roll = Math.random();
+            let type = forcedType;
+            if (!type) {
+                if (roll < 0.25 && state.wave >= 1) type = 'runner';      // Fast Trojan Runner
+                else if (roll > 0.82 && state.wave >= 2) type = 'brute';  // Tanky Ransomware Brute
+                else type = 'drone';                                      // Standard Malware Drone
+            }
+
+            const waveScale = 1 + (state.wave - 1) * 0.14;
+            if (type === 'runner') {
+                zombies.push({
+                    x, y, r: 14,
+                    speed: (145 + Math.random() * 25) * Math.min(1.4, waveScale),
+                    hp: Math.round(25 * waveScale),
+                    maxHp: Math.round(25 * waveScale),
+                    color: '#f59e0b',
+                    label: 'TROJAN',
+                    points: 60
+                });
+            } else if (type === 'brute') {
+                zombies.push({
+                    x, y, r: 24,
+                    speed: (68 + Math.random() * 12) * Math.min(1.3, waveScale),
+                    hp: Math.round(110 * waveScale),
+                    maxHp: Math.round(110 * waveScale),
+                    color: '#a855f7',
+                    label: 'RANSOMWARE',
+                    points: 150
+                });
+            } else {
+                zombies.push({
+                    x, y, r: 17,
+                    speed: (95 + Math.random() * 20) * Math.min(1.35, waveScale),
+                    hp: Math.round(45 * waveScale),
+                    maxHp: Math.round(45 * waveScale),
+                    color: '#10b981',
+                    label: 'MALWARE',
+                    points: 40
+                });
+            }
+        }
+
+        function fireWeapon() {
+            sfx.shoot();
+            const baseAngle = player.angle;
+            const speed = 680;
+            const muzzleX = player.x + Math.cos(baseAngle) * 24;
+            const muzzleY = player.y + Math.sin(baseAngle) * 24;
+
+            const addBullet = (ang, dmg, color, radius = 4) => {
+                bullets.push({
+                    x: muzzleX,
+                    y: muzzleY,
+                    vx: Math.cos(ang) * speed,
+                    vy: Math.sin(ang) * speed,
+                    dmg,
+                    color,
+                    r: radius,
+                    life: 1.2
+                });
+            };
+
+            if (player.weaponLevel === 1) {
+                addBullet(baseAngle, 24, '#38bdf8', 4);
+                player.fireCooldown = 0.22;
+            } else if (player.weaponLevel === 2) {
+                addBullet(baseAngle, 28, '#22d3ee', 4.5);
+                player.fireCooldown = 0.14;
+            } else if (player.weaponLevel === 3) {
+                addBullet(baseAngle - 0.11, 26, '#34d399', 4.5);
+                addBullet(baseAngle, 30, '#38bdf8', 5);
+                addBullet(baseAngle + 0.11, 26, '#34d399', 4.5);
+                player.fireCooldown = 0.15;
+            } else {
+                // Lv 4+ Overclocked Quad Spread
+                addBullet(baseAngle - 0.16, 32, '#c084fc', 5);
+                addBullet(baseAngle - 0.05, 36, '#38bdf8', 5.5);
+                addBullet(baseAngle + 0.05, 36, '#38bdf8', 5.5);
+                addBullet(baseAngle + 0.16, 32, '#c084fc', 5);
+                player.fireCooldown = 0.12;
+            }
+
+            // Muzzle spark particles
+            spawnParticles(muzzleX, muzzleY, '#38bdf8', 4, 120);
+        }
+
+        function spawnParticles(x, y, color, count, maxSpeed = 160) {
+            for (let i = 0; i < count; i++) {
+                const a = Math.random() * Math.PI * 2;
+                const s = 30 + Math.random() * maxSpeed;
+                particles.push({
+                    x, y,
+                    vx: Math.cos(a) * s,
+                    vy: Math.sin(a) * s,
+                    color,
+                    r: 2 + Math.random() * 3,
+                    life: 0.35 + Math.random() * 0.25,
+                    maxLife: 0.6
+                });
+            }
+        }
+
+        function addFloatingText(x, y, text, color = '#ffffff', duration = 1.0) {
+            floatingTexts.push({ x, y, text, color, life: duration, maxLife: duration });
+        }
+
+        /* ============================================================================
+           7. MAIN 60FPS GAME UPDATE & RENDER LOOP
+           ============================================================================ */
+        function gameLoop(now) {
+            if (!state.running) return;
+            const dt = Math.min(0.05, (now - state.lastTime) / 1000);
+            state.lastTime = now;
+
+            if (!state.pausedForTerminal) {
+                updateGame(dt);
+            }
+            renderGame();
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        function updateGame(dt) {
+            // 1. Player Movement (WASD / Arrows / Touch Joystick)
+            let mx = joystickVec.x;
+            let my = joystickVec.y;
+            if (keys['KeyW'] || keys['ArrowUp']) my -= 1;
+            if (keys['KeyS'] || keys['ArrowDown']) my += 1;
+            if (keys['KeyA'] || keys['ArrowLeft']) mx -= 1;
+            if (keys['KeyD'] || keys['ArrowRight']) mx += 1;
+
+            const mag = Math.hypot(mx, my);
+            if (mag > 0) {
+                mx /= Math.max(1, mag);
+                my /= Math.max(1, mag);
+            }
+
+            player.x += mx * player.speed * dt;
+            player.y += my * player.speed * dt;
+
+            // Keep inside arena bounds
+            player.x = Math.max(player.r + 12, Math.min(W - player.r - 12, player.x));
+            player.y = Math.max(player.r + 74, Math.min(H - player.r - 12, player.y));
+
+            // Collide player smoothly with server rack obstacles
+            for (const obs of obstacles) {
+                resolveCircleRect(player, obs);
+            }
+
+            // Aim towards mouse cursor
+            player.angle = Math.atan2(mouse.y - player.y, mouse.x - player.x);
+
+            // Invulnerability & Weapon Cooldown
+            if (player.invulnTimer > 0) player.invulnTimer -= dt;
+            if (player.fireCooldown > 0) player.fireCooldown -= dt;
+
+            if ((mouse.down || state.autoFire) && player.fireCooldown <= 0) {
+                fireWeapon();
+            }
+
+            // 2. Update Bullets
+            for (let i = bullets.length - 1; i >= 0; i--) {
+                const b = bullets[i];
+                b.x += b.vx * dt;
+                b.y += b.vy * dt;
+                b.life -= dt;
+
+                // Hit obstacle?
+                let hitWall = false;
+                for (const obs of obstacles) {
+                    if (b.x > obs.x && b.x < obs.x + obs.w && b.y > obs.y && b.y < obs.y + obs.h) {
+                        hitWall = true;
+                        spawnParticles(b.x, b.y, '#64748b', 3, 90);
+                        break;
+                    }
+                }
+
+                if (hitWall || b.life <= 0 || b.x < 0 || b.x > W || b.y < 0 || b.y > H) {
+                    bullets.splice(i, 1);
+                    continue;
+                }
+
+                // Hit zombie?
+                for (let j = zombies.length - 1; j >= 0; j--) {
+                    const z = zombies[j];
+                    if (Math.hypot(b.x - z.x, b.y - z.y) < b.r + z.r) {
+                        z.hp -= b.dmg;
+                        bullets.splice(i, 1);
+                        spawnParticles(b.x, b.y, z.color, 5, 130);
+
+                        if (z.hp <= 0) {
+                            sfx.zombieDie();
+                            state.kills++;
+                            const pts = z.points * state.combo;
+                            state.score += pts;
+                            spawnParticles(z.x, z.y, z.color, 14, 210);
+                            addFloatingText(z.x, z.y - 10, `+${pts}`, '#34d399', 0.85);
+
+                            // Chance to drop repair medkit or data orb
+                            if (Math.random() < 0.24) {
+                                pickups.push({
+                                    x: z.x,
+                                    y: z.y,
+                                    type: player.hp < 75 ? 'heal' : 'xp',
+                                    life: 12
+                                });
+                            }
+                            zombies.splice(j, 1);
+                            updateHUD();
+                        } else {
+                            sfx.hit();
+                        }
+                        break;
+                    }
+                }
+            }
+
+            // 3. Spawn & Move Zombies
+            state.spawnTimer -= dt;
+            const maxZombies = 7 + state.wave * 3;
+            if (state.spawnTimer <= 0 && zombies.length < maxZombies) {
+                spawnZombie();
+                state.spawnTimer = Math.max(0.75, 2.3 - state.wave * 0.2);
+            }
+
+            for (let i = 0; i < zombies.length; i++) {
+                const z = zombies[i];
+                const ang = Math.atan2(player.y - z.y, player.x - z.x);
+                z.x += Math.cos(ang) * z.speed * dt;
+                z.y += Math.sin(ang) * z.speed * dt;
+
+                // Soft separation between zombies so they swarm naturally
+                for (let j = i + 1; j < zombies.length; j++) {
+                    const z2 = zombies[j];
+                    const d = Math.hypot(z.x - z2.x, z.y - z2.y);
+                    const minD = z.r + z2.r;
+                    if (d > 0 && d < minD) {
+                        const push = (minD - d) * 0.5;
+                        const pa = Math.atan2(z.y - z2.y, z.x - z2.x);
+                        z.x += Math.cos(pa) * push;
+                        z.y += Math.sin(pa) * push;
+                        z2.x -= Math.cos(pa) * push;
+                        z2.y -= Math.sin(pa) * push;
+                    }
+                }
+
+                for (const obs of obstacles) {
+                    resolveCircleRect(z, obs);
+                }
+
+                // Damage player on contact
+                if (Math.hypot(player.x - z.x, player.y - z.y) < player.r + z.r - 2) {
+                    if (player.invulnTimer <= 0) {
+                        sfx.playerHurt();
+                        player.hp = Math.max(0, player.hp - 15);
+                        player.invulnTimer = 0.75;
+                        state.combo = 1;
+                        state.screenShake = 0.25;
+                        spawnParticles(player.x, player.y, '#f43f5e', 12, 180);
+                        addFloatingText(player.x, player.y - 22, '-15 HP!', '#f43f5e', 0.9);
+                        updateHUD();
+
+                        if (player.hp <= 0) {
+                            triggerGameOver();
+                            return;
+                        }
+                    }
+                }
+            }
+
+            // 4. Pickups
+            for (let i = pickups.length - 1; i >= 0; i--) {
+                const p = pickups[i];
+                p.life -= dt;
+                if (p.life <= 0) {
+                    pickups.splice(i, 1);
+                    continue;
+                }
+                if (Math.hypot(player.x - p.x, player.y - p.y) < player.r + 16) {
+                    sfx.pickup();
+                    if (p.type === 'heal') {
+                        player.hp = Math.min(player.maxHp, player.hp + 20);
+                        addFloatingText(p.x, p.y - 12, '+20 HP', '#10b981', 0.9);
+                    } else {
+                        const bonus = 100 * state.combo;
+                        state.score += bonus;
+                        addFloatingText(p.x, p.y - 12, `+${bonus} DATA`, '#38bdf8', 0.9);
+                    }
+                    pickups.splice(i, 1);
+                    updateHUD();
+                }
+            }
+
+            // 5. Check Proximity to Unhacked Terminals
+            let nearestTerm = null;
+            for (const t of terminals) {
+                t.pulse += dt * 3;
+                if (!t.hacked && Math.hypot(player.x - t.x, player.y - t.y) < player.r + t.r + 26) {
+                    nearestTerm = t;
+                }
+            }
+            state.activeTerminal = nearestTerm;
+            const promptEl = document.getElementById('terminal-prompt');
+            if (nearestTerm) {
+                promptEl.classList.remove('hidden');
+            } else {
+                promptEl.classList.add('hidden');
+            }
+
+            // 6. Particles & Floating Texts
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const pt = particles[i];
+                pt.x += pt.vx * dt;
+                pt.y += pt.vy * dt;
+                pt.life -= dt;
+                if (pt.life <= 0) particles.splice(i, 1);
+            }
+
+            for (let i = floatingTexts.length - 1; i >= 0; i--) {
+                const ft = floatingTexts[i];
+                ft.y -= 32 * dt;
+                ft.life -= dt;
+                if (ft.life <= 0) floatingTexts.splice(i, 1);
+            }
+
+            if (state.screenShake > 0) state.screenShake = Math.max(0, state.screenShake - dt);
+        }
+
+        function resolveCircleRect(circle, rect) {
+            const closestX = Math.max(rect.x, Math.min(circle.x, rect.x + rect.w));
+            const closestY = Math.max(rect.y, Math.min(circle.y, rect.y + rect.h));
+            const dx = circle.x - closestX;
+            const dy = circle.y - closestY;
+            const dist = Math.hypot(dx, dy);
+            if (dist < circle.r) {
+                if (dist === 0) {
+                    circle.y -= circle.r;
+                } else {
+                    const overlap = circle.r - dist;
+                    circle.x += (dx / dist) * overlap;
+                    circle.y += (dy / dist) * overlap;
+                }
+            }
+        }
+
+        function renderGame() {
+            ctx.save();
+            if (state.screenShake > 0) {
+                const mag = state.screenShake * 18;
+                ctx.translate((Math.random() - 0.5) * mag, (Math.random() - 0.5) * mag);
+            }
+
+            // Background Floor
+            ctx.fillStyle = '#070b14';
+            ctx.fillRect(0, 0, W, H);
+
+            // Cyber Grid Lines
+            ctx.strokeStyle = 'rgba(30, 41, 59, 0.45)';
+            ctx.lineWidth = 1;
+            const grid = 48;
+            for (let x = 0; x < W; x += grid) {
+                ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
+            }
+            for (let y = 0; y < H; y += grid) {
+                ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+            }
+
+            // Arena Perimeter Border
+            ctx.strokeStyle = 'rgba(6, 182, 212, 0.35)';
+            ctx.lineWidth = 4;
+            ctx.strokeRect(10, 72, W - 20, H - 82);
+
+            // Server Rack Obstacles
+            for (const obs of obstacles) {
+                ctx.fillStyle = '#1e293b';
+                ctx.strokeStyle = '#475569';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.roundRect(obs.x, obs.y, obs.w, obs.h, 8);
+                ctx.fill();
+                ctx.stroke();
+
+                // Blinking server LEDs
+                ctx.fillStyle = '#38bdf8';
+                ctx.fillRect(obs.x + 12, obs.y + 10, 6, 6);
+                ctx.fillStyle = '#10b981';
+                ctx.fillRect(obs.x + 24, obs.y + 10, 6, 6);
+            }
+
+            // Revision Terminals
+            for (const t of terminals) {
+                const isNear = state.activeTerminal && state.activeTerminal.id === t.id;
+                const glowRadius = t.r + 10 + Math.sin(t.pulse) * 5;
+
+                // Outer pulse ring
+                ctx.beginPath();
+                ctx.arc(t.x, t.y, glowRadius, 0, Math.PI * 2);
+                ctx.fillStyle = t.hacked ? 'rgba(16, 185, 129, 0.12)' : 'rgba(245, 158, 11, 0.16)';
+                ctx.fill();
+
+                // Terminal Core
+                ctx.beginPath();
+                ctx.arc(t.x, t.y, t.r, 0, Math.PI * 2);
+                ctx.fillStyle = t.hacked ? '#064e3b' : '#451a03';
+                ctx.fill();
+                ctx.lineWidth = isNear ? 4 : 2.5;
+                ctx.strokeStyle = t.hacked ? '#10b981' : (isNear ? '#fde047' : '#f59e0b');
+                ctx.stroke();
+
+                // Icon / Text
+                ctx.fillStyle = '#ffffff';
+                ctx.font = 'bold 11px "JetBrains Mono", monospace';
+                ctx.textAlign = 'center';
+                ctx.fillText(t.hacked ? 'OK' : 'TERM', t.x, t.y + 4);
+            }
+
+            // Pickups
+            for (const p of pickups) {
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, 11, 0, Math.PI * 2);
+                ctx.fillStyle = p.type === 'heal' ? '#10b981' : '#38bdf8';
+                ctx.fill();
+                ctx.fillStyle = '#090d16';
+                ctx.font = 'bold 12px Inter';
+                ctx.textAlign = 'center';
+                ctx.fillText(p.type === 'heal' ? '+' : '★', p.x, p.y + 4);
+            }
+
+            // Bullets
+            for (const b of bullets) {
+                ctx.beginPath();
+                ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+                ctx.fillStyle = b.color;
+                ctx.fill();
+            }
+
+            // Zombies
+            for (const z of zombies) {
+                ctx.beginPath();
+                ctx.arc(z.x, z.y, z.r, 0, Math.PI * 2);
+                ctx.fillStyle = z.color;
+                ctx.fill();
+                ctx.lineWidth = 2;
+                ctx.strokeStyle = '#090d16';
+                ctx.stroke();
+
+                // Eyes
+                const eyeAng = Math.atan2(player.y - z.y, player.x - z.x);
+                ctx.fillStyle = '#fef08a';
+                ctx.beginPath();
+                ctx.arc(z.x + Math.cos(eyeAng - 0.4) * (z.r * 0.5), z.y + Math.sin(eyeAng - 0.4) * (z.r * 0.5), 2.5, 0, Math.PI * 2);
+                ctx.arc(z.x + Math.cos(eyeAng + 0.4) * (z.r * 0.5), z.y + Math.sin(eyeAng + 0.4) * (z.r * 0.5), 2.5, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Mini HP bar above damaged zombies
+                if (z.hp < z.maxHp) {
+                    const bw = z.r * 2;
+                    ctx.fillStyle = '#1e293b';
+                    ctx.fillRect(z.x - z.r, z.y - z.r - 9, bw, 4);
+                    ctx.fillStyle = '#f43f5e';
+                    ctx.fillRect(z.x - z.r, z.y - z.r - 9, bw * Math.max(0, z.hp / z.maxHp), 4);
+                }
+            }
+
+            // Player Technician
+            ctx.save();
+            ctx.translate(player.x, player.y);
+            if (player.invulnTimer > 0 && Math.floor(player.invulnTimer * 16) % 2 === 0) {
+                ctx.globalAlpha = 0.45;
+            }
+            ctx.rotate(player.angle);
+
+            // Blaster Barrel
+            ctx.fillStyle = '#94a3b8';
+            ctx.fillRect(8, -4, 18, 8);
+            ctx.fillStyle = '#38bdf8';
+            ctx.fillRect(20, -3, 6, 6);
+
+            // Player Body
+            ctx.beginPath();
+            ctx.arc(0, 0, player.r, 0, Math.PI * 2);
+            ctx.fillStyle = '#0284c7';
+            ctx.fill();
+            ctx.lineWidth = 3;
+            ctx.strokeStyle = '#7dd3fc';
+            ctx.stroke();
+
+            // Visor
+            ctx.fillStyle = '#e0f2fe';
+            ctx.fillRect(4, -7, 7, 14);
+            ctx.restore();
+
+            // Particles
+            for (const pt of particles) {
+                ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+                ctx.fillStyle = pt.color;
+                ctx.beginPath();
+                ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            ctx.globalAlpha = 1;
+
+            // Floating Combat / Score Texts
+            for (const ft of floatingTexts) {
+                ctx.globalAlpha = Math.min(1, ft.life / ft.maxLife);
+                ctx.fillStyle = ft.color;
+                ctx.font = 'bold 14px "JetBrains Mono", monospace';
+                ctx.textAlign = 'center';
+                ctx.fillText(ft.text, ft.x, ft.y);
+            }
+            ctx.globalAlpha = 1;
+
+            ctx.restore();
+        }
+
+        function updateHUD() {
+            const hackedCount = terminals.filter(t => t.hacked).length;
+            document.getElementById('hud-wave').textContent = `SECTOR ${state.wave}`;
+            document.getElementById('hud-terminals').textContent = `Terminals: ${hackedCount}/${terminals.length}`;
+
+            const weaponNames = ['Pulse Blaster Lv.1', 'Rapid Pulse Lv.2', 'Tri-Spread Blaster Lv.3', 'Hyper Quad Plasma Lv.4'];
+            document.getElementById('hud-weapon').textContent = `Weapon: ${weaponNames[Math.min(player.weaponLevel - 1, 3)]}`;
+
+            document.getElementById('hud-hp-text').textContent = `${player.hp}/${player.maxHp}`;
+            document.getElementById('hud-hp-bar').style.width = `${(player.hp / player.maxHp) * 100}%`;
+            document.getElementById('hud-combo').textContent = `x${state.combo}`;
+            document.getElementById('hud-score').textContent = state.score.toLocaleString();
+        }
+
+        /* ============================================================================
+           8. INTERACTIVE OCR REVISION TERMINAL MINIGAMES
+           ============================================================================ */
+        function triggerNearbyTerminal() {
+            if (!state.running || state.pausedForTerminal || !state.activeTerminal) return;
+            sfx.terminalOpen();
+            state.pausedForTerminal = true;
+            mouse.down = false;
+
+            // Pick a non-repeating task from the selected paper
+            const pool = TERMINAL_TASKS[state.paper];
+            if (state.usedTaskIndices.length >= pool.length) {
+                state.usedTaskIndices = [];
+            }
+            let idx;
+            do {
+                idx = Math.floor(Math.random() * pool.length);
+            } while (state.usedTaskIndices.includes(idx));
+            state.usedTaskIndices.push(idx);
+
+            const task = pool[idx];
+            state.currentTask = task;
+
+            document.getElementById('term-badge').textContent = task.badge;
+            document.getElementById('term-feedback').classList.add('hidden');
+            const body = document.getElementById('term-body');
+
+            if (task.type === 'binary') {
+                renderTerminalBinary(body, task);
+            } else if (task.type === 'logic') {
+                renderTerminalLogic(body, task);
+            } else if (task.type === 'sql') {
+                renderTerminalSQL(body, task);
+            } else {
+                renderTerminalMCQ(body, task);
+            }
+
+            document.getElementById('modal-terminal').classList.remove('hidden');
+        }
+
+        // --- TERMINAL TASK A: MULTIPLE CHOICE / CODE TRACE ---
+        function renderTerminalMCQ(container, task) {
+            const opts = [...task.options].sort(() => Math.random() - 0.5);
+            const codeHTML = task.code
+                ? `<pre class="bg-slate-950 border border-slate-800 rounded-xl p-3 font-mono-code text-xs sm:text-sm text-cyan-300 overflow-x-auto">${escapeHTML(task.code)}</pre>`
+                : '';
+
+            container.innerHTML = `
+                <h3 class="text-base sm:text-xl font-bold text-white leading-snug">${escapeHTML(task.prompt)}</h3>
+                ${codeHTML}
+                <div class="grid grid-cols-1 gap-2.5 pt-2">
+                    ${opts.map((o, i) => `
+                        <button onclick="resolveTerminalMCQ(this, '${escapeQuotes(o)}', '${escapeQuotes(task.answer)}')"
+                            class="term-opt text-left p-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 border-2 border-slate-700 hover:border-cyan-400 text-xs sm:text-sm font-semibold text-white flex items-center gap-3 transition btn-arcade">
+                            <span class="w-7 h-7 rounded-lg bg-slate-950 border border-slate-700 flex items-center justify-center font-mono-code text-xs text-cyan-400 shrink-0">
+                                ${String.fromCharCode(65 + i)}
+                            </span>
+                            <span>${escapeHTML(o)}</span>
+                        </button>
+                    `).join('')}
+                </div>
+            `;
+        }
+
+        function resolveTerminalMCQ(btn, chosen, correct) {
+            const buttons = document.querySelectorAll('.term-opt');
+            buttons.forEach(b => {
+                b.disabled = true;
+                const txt = b.querySelector('span:last-child').textContent;
+                if (txt === correct) {
+                    b.classList.add('bg-emerald-950', 'border-emerald-400', 'text-emerald-200');
+                } else if (b === btn && chosen !== correct) {
+                    b.classList.add('bg-rose-950', 'border-rose-500', 'text-rose-200');
+                }
+            });
+            completeTerminalTask(chosen === correct);
+        }
+
+        // --- TERMINAL TASK B: 8-BIT BINARY & HEX SWITCHES ---
+        function renderTerminalBinary(container, task) {
+            state.bitArray = [0,0,0,0,0,0,0,0];
+            const weights = [128, 64, 32, 16, 8, 4, 2, 1];
+            container.innerHTML = `
+                <div class="text-center">
+                    <h3 class="text-base sm:text-lg font-bold text-white">${escapeHTML(task.prompt)}</h3>
+                    <div class="inline-block mt-2 px-5 py-1.5 rounded-xl bg-slate-950 border border-cyan-500/50 font-mono-code text-2xl sm:text-3xl font-extrabold text-cyan-400">
+                        ${task.targetDenary}
+                    </div>
+                </div>
+                <div class="grid grid-cols-8 gap-1.5 sm:gap-2 my-3">
+                    ${weights.map((w, idx) => `
+                        <div class="flex flex-col items-center">
+                            <span class="text-[10px] sm:text-xs font-mono-code text-slate-400 mb-1">${w}</span>
+                            <button id="tbit-${idx}" onclick="flipTerminalBit(${idx})"
+                                class="bit-switch w-full aspect-square rounded-xl bg-slate-950 border-2 border-slate-700 font-mono-code text-lg sm:text-xl font-extrabold text-slate-400">
+                                0
+                            </button>
+                        </div>
+                    `).join('')}
+                </div>
+                <div class="flex justify-center gap-4 text-xs font-mono-code bg-slate-950 border border-slate-800 rounded-xl py-2">
+                    <span>Denary: <strong id="tbit-den" class="text-amber-400">0</strong></span>
+                    <span>Hex: <strong id="tbit-hex" class="text-purple-400">00</strong></span>
+                </div>
+                <div class="text-center pt-1">
+                    <button id="btn-tbit-submit" onclick="submitTerminalBinary(${task.targetDenary})"
+                        class="px-6 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs sm:text-sm btn-arcade border-emerald-700">
+                        ⚡ VERIFY BINARY BYTE
+                    </button>
+                </div>
+            `;
+        }
+
+        function flipTerminalBit(idx) {
+            state.bitArray[idx] = state.bitArray[idx] ? 0 : 1;
+            const btn = document.getElementById(`tbit-${idx}`);
+            btn.textContent = state.bitArray[idx];
+            btn.classList.toggle('active', state.bitArray[idx] === 1);
+
+            const weights = [128, 64, 32, 16, 8, 4, 2, 1];
+            const val = state.bitArray.reduce((acc, b, i) => acc + b * weights[i], 0);
+            document.getElementById('tbit-den').textContent = val;
+            document.getElementById('tbit-hex').textContent = val.toString(16).toUpperCase().padStart(2, '0');
+        }
+
+        function submitTerminalBinary(target) {
+            document.getElementById('btn-tbit-submit').disabled = true;
+            const weights = [128, 64, 32, 16, 8, 4, 2, 1];
+            const val = state.bitArray.reduce((acc, b, i) => acc + b * weights[i], 0);
+            completeTerminalTask(val === target);
+        }
+
+        // --- TERMINAL TASK C: INTERACTIVE LOGIC GATE CIRCUIT ---
+        function renderTerminalLogic(container, task) {
+            state.logicA = 0;
+            state.logicB = 0;
+            // Ensure initial state isn't already solved
+            if (evalLogicCircuit(task.gate, 0, 0) === task.targetQ) {
+                state.logicA = 1;
+            }
+
+            container.innerHTML = `
+                <h3 class="text-base sm:text-lg font-bold text-white text-center">${escapeHTML(task.prompt)}</h3>
+                <div id="logic-svg-box" class="bg-slate-950 border border-slate-800 rounded-2xl p-3 flex justify-center"></div>
+                <div class="flex justify-center gap-4">
+                    <button onclick="toggleLogicInput('A')" id="btn-logic-a" class="px-5 py-2.5 rounded-xl bg-slate-800 border-2 border-slate-600 font-mono-code text-sm font-extrabold text-white">
+                        Toggle Input A (${state.logicA})
+                    </button>
+                    <button onclick="toggleLogicInput('B')" id="btn-logic-b" class="px-5 py-2.5 rounded-xl bg-slate-800 border-2 border-slate-600 font-mono-code text-sm font-extrabold text-white">
+                        Toggle Input B (${state.logicB})
+                    </button>
+                </div>
+                <div class="text-center pt-1">
+                    <button id="btn-logic-submit" onclick="submitTerminalLogic()"
+                        class="px-6 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs sm:text-sm btn-arcade border-emerald-700">
+                        ⚡ ENERGIZE CIRCUIT
+                    </button>
+                </div>
+            `;
+            drawTerminalLogicSVG();
+        }
+
+        function evalLogicCircuit(gate, a, b) {
+            if (gate === 'AND') return (a && b) ? 1 : 0;
+            if (gate === 'OR') return (a || b) ? 1 : 0;
+            if (gate === 'NOR') return !(a || b) ? 1 : 0;
+            if (gate === 'NAND') return !(a && b) ? 1 : 0;
+            return 0;
+        }
+
+        function toggleLogicInput(which) {
+            if (which === 'A') state.logicA = state.logicA ? 0 : 1;
+            else state.logicB = state.logicB ? 0 : 1;
+            document.getElementById('btn-logic-a').textContent = `Toggle Input A (${state.logicA})`;
+            document.getElementById('btn-logic-b').textContent = `Toggle Input B (${state.logicB})`;
+            drawTerminalLogicSVG();
+        }
+
+        function drawTerminalLogicSVG() {
+            const task = state.currentTask;
+            const qVal = evalLogicCircuit(task.gate, state.logicA, state.logicB);
+            const cA = state.logicA ? '#10b981' : '#f43f5e';
+            const cB = state.logicB ? '#10b981' : '#f43f5e';
+            const cQ = qVal ? '#10b981' : '#f43f5e';
+            const label = task.gate === 'NOR' ? 'OR → NOT' : (task.gate === 'NAND' ? 'AND → NOT' : task.gate);
+
+            document.getElementById('logic-svg-box').innerHTML = `
+                <svg viewBox="0 0 360 120" class="w-full max-w-sm h-28">
+                    <line x1="50" y1="38" x2="125" y2="38" stroke="${cA}" stroke-width="4"/>
+                    <text x="12" y="43" fill="${cA}" font-family="JetBrains Mono" font-weight="bold" font-size="15">A=${state.logicA}</text>
+                    <line x1="50" y1="82" x2="125" y2="82" stroke="${cB}" stroke-width="4"/>
+                    <text x="12" y="87" fill="${cB}" font-family="JetBrains Mono" font-weight="bold" font-size="15">B=${state.logicB}</text>
+                    <rect x="125" y="22" width="110" height="76" rx="14" fill="#1e293b" stroke="#38bdf8" stroke-width="3"/>
+                    <text x="180" y="65" text-anchor="middle" fill="#f8fafc" font-family="JetBrains Mono" font-weight="bold" font-size="13">${label}</text>
+                    <line x1="235" y1="60" x2="295" y2="60" stroke="${cQ}" stroke-width="4"/>
+                    <text x="304" y="65" fill="${cQ}" font-family="JetBrains Mono" font-weight="bold" font-size="16">Q=${qVal}</text>
+                </svg>
+            `;
+        }
+
+        function submitTerminalLogic() {
+            document.getElementById('btn-logic-submit').disabled = true;
+            const task = state.currentTask;
+            const qVal = evalLogicCircuit(task.gate, state.logicA, state.logicB);
+            completeTerminalTask(qVal === task.targetQ);
+        }
+
+        // --- TERMINAL TASK D: SQL QUERY BUILDER ---
+        function renderTerminalSQL(container, task) {
+            state.sqlSelected = [];
+            const pool = [...task.tokens, ...task.distractors].sort(() => Math.random() - 0.5);
+
+            container.innerHTML = `
+                <h3 class="text-base sm:text-lg font-bold text-white">${escapeHTML(task.prompt)}</h3>
+                <div id="tsql-drop" class="min-h-[56px] bg-slate-950 border-2 border-dashed border-cyan-500/50 rounded-xl p-2.5 flex flex-wrap gap-2 items-center font-mono-code text-xs sm:text-sm">
+                    <span class="text-slate-500 italic">Click SQL clauses in order...</span>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    ${pool.map((tok, i) => `
+                        <button id="tsql-btn-${i}" onclick="pickSqlClause(${i}, '${escapeQuotes(tok)}')"
+                            class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-cyan-950 border border-slate-600 font-mono-code text-xs font-bold text-cyan-300 btn-arcade">
+                            ${escapeHTML(tok)}
+                        </button>
+                    `).join('')}
+                </div>
+                <div class="flex justify-between pt-1">
+                    <button onclick="clearSqlClause()" class="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 text-xs font-bold">↺ Reset</button>
+                    <button id="btn-tsql-submit" onclick="submitTerminalSQL()" class="px-5 py-2.5 rounded-xl bg-emerald-500 text-slate-950 font-extrabold text-xs sm:text-sm btn-arcade border-emerald-700">
+                        ▶ EXECUTE SQL
+                    </button>
+                </div>
+            `;
+        }
+
+        function pickSqlClause(i, tok) {
+            const btn = document.getElementById(`tsql-btn-${i}`);
+            btn.disabled = true;
+            btn.classList.add('opacity-30');
+            state.sqlSelected.push({ i, tok });
+            renderSqlDrop();
+        }
+
+        function clearSqlClause() {
+            state.sqlSelected.forEach(item => {
+                const btn = document.getElementById(`tsql-btn-${item.i}`);
+                if (btn) { btn.disabled = false; btn.classList.remove('opacity-30'); }
+            });
+            state.sqlSelected = [];
+            renderSqlDrop();
+        }
+
+        function renderSqlDrop() {
+            const dz = document.getElementById('tsql-drop');
+            if (!state.sqlSelected.length) {
+                dz.innerHTML = `<span class="text-slate-500 italic">Click SQL clauses in order...</span>`;
+                return;
+            }
+            dz.innerHTML = state.sqlSelected.map(x => `<span class="px-2.5 py-1 rounded bg-cyan-500/20 border border-cyan-400 text-cyan-200 font-bold">${escapeHTML(x.tok)}</span>`).join('');
+        }
+
+        function submitTerminalSQL() {
+            document.getElementById('btn-tsql-submit').disabled = true;
+            const built = state.sqlSelected.map(x => x.tok).join(' ');
+            const target = state.currentTask.tokens.join(' ');
+            completeTerminalTask(built === target);
+        }
+
+        // --- EVALUATE TERMINAL RESULT & APPLY IN-GAME REWARDS ---
+        function completeTerminalTask(isCorrect) {
+            state.quizAnswered++;
+            const task = state.currentTask;
+            const fbBox = document.getElementById('term-feedback');
+            const fbTitle = document.getElementById('term-fb-title');
+            const fbExp = document.getElementById('term-fb-exp');
+
+            fbBox.classList.remove('hidden', 'bg-emerald-950/90', 'border-emerald-500', 'bg-rose-950/90', 'border-rose-500');
+
+            if (isCorrect) {
+                sfx.hackSuccess();
+                state.quizCorrect++;
+                state.hacksCompleted++;
+                if (state.activeTerminal) state.activeTerminal.hacked = true;
+
+                const bonus = 500 * state.combo;
+                state.score += bonus;
+                state.combo = Math.min(5, state.combo + 1);
+                player.weaponLevel = Math.min(4, player.weaponLevel + 1);
+                player.hp = Math.min(player.maxHp, player.hp + 30);
+
+                fbBox.classList.add('bg-emerald-950/90', 'border-emerald-500');
+                fbTitle.className = 'font-extrabold text-base text-emerald-300';
+                fbTitle.textContent = `✅ TERMINAL HACKED! +${bonus} pts • Weapon Upgraded & +30 HP!`;
+            } else {
+                sfx.hackFail();
+                state.combo = 1;
+                state.missedTopics.add(task.topic);
+                // Alarm spawns 2 extra Trojan runners!
+                spawnZombie('runner');
+                spawnZombie('runner');
+
+                fbBox.classList.add('bg-rose-950/90', 'border-rose-500');
+                fbTitle.className = 'font-extrabold text-base text-rose-300';
+                fbTitle.textContent = '❌ ACCESS DENIED! Security Alarm Spawned Trojan Runners!';
+            }
+
+            fbExp.textContent = task.explanation;
+            updateHUD();
+        }
+
+        function closeTerminalModal() {
+            document.getElementById('modal-terminal').classList.add('hidden');
+            state.pausedForTerminal = false;
+            state.lastTime = performance.now();
+
+            // Check if all 4 terminals in the current sector are hacked!
+            if (terminals.every(t => t.hacked)) {
+                const sectorBonus = 1000 * state.wave;
+                state.score += sectorBonus;
+                addFloatingText(player.x, player.y - 35, `SECTOR CLEARED! +${sectorBonus}`, '#facc15', 1.5);
+                setupSector(state.wave + 1);
+            }
+        }
+
+        /* ============================================================================
+           9. GAME OVER & REVISION SUMMARY
+           ============================================================================ */
+        function triggerGameOver() {
+            state.running = false;
+            const isRecord = saveHighScore(state.paper, state.score);
+            const acc = state.quizAnswered > 0 ? Math.round((state.quizCorrect / state.quizAnswered) * 100) : 0;
+
+            document.getElementById('hud-overlay').classList.add('hidden');
+            document.getElementById('mobile-controls').classList.add('hidden');
+
+            const badge = document.getElementById('go-record-badge');
+            if (isRecord && state.score > 0) badge.classList.remove('hidden');
+            else badge.classList.add('hidden');
+
+            document.getElementById('go-subtitle').textContent = state.paper === 'p1'
+                ? 'Paper 1: Computer Systems (J277/01)'
+                : 'Paper 2: Computational Thinking & Programming (J277/02)';
+            document.getElementById('go-score').textContent = state.score.toLocaleString();
+            document.getElementById('go-kills').textContent = state.kills;
+            document.getElementById('go-hacks').textContent = state.hacksCompleted;
+            document.getElementById('go-acc').textContent = `${acc}%`;
+
+            const diag = document.getElementById('go-diagnostics');
+            if (state.missedTopics.size === 0 && state.quizAnswered > 0) {
+                diag.innerHTML = `<div class="text-emerald-400 font-semibold">🌟 100% Terminal Accuracy! Outstanding OCR J277 knowledge.</div>`;
+            } else if (state.missedTopics.size === 0) {
+                diag.innerHTML = `<div class="text-slate-400">Tip: Walk up to glowing Server Terminals and press [E] to hack them for huge points and weapon upgrades!</div>`;
+            } else {
+                diag.innerHTML = `<ul class="space-y-1">${Array.from(state.missedTopics)
+                    .map(t => `<li class="text-amber-300">⚠️ Revise Topic: <strong>${escapeHTML(t)}</strong></li>`)
+                    .join('')}</ul>`;
+            }
+
+            document.getElementById('btn-play-again').onclick = () => startGame(state.paper);
+            document.getElementById('screen-gameover').classList.remove('hidden');
+        }
+
+        function escapeHTML(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function escapeQuotes(str) {
+            return String(str).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+        }
+
+        window.onload = function () {
+            loadHighScores();
+        };
+    </script>
+</body>
+</html>
