@@ -1,0 +1,1671 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OCR J277 // CS Revision Arcade</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-dark: #090d16;
+            --card-bg: #111827;
+            --neon-cyan: #06b6d4;
+            --neon-emerald: #10b981;
+            --neon-amber: #f59e0b;
+            --neon-rose: #f43f5e;
+            --neon-purple: #8b5cf6;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-dark);
+            color: #f8fafc;
+            background-image: 
+                radial-gradient(circle at 15% 50%, rgba(6, 182, 212, 0.08), transparent 25%),
+                radial-gradient(circle at 85% 30%, rgba(139, 92, 246, 0.08), transparent 25%),
+                linear-gradient(to right, rgba(30, 41, 59, 0.25) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(30, 41, 59, 0.25) 1px, transparent 1px);
+            background-size: 100% 100%, 100% 100%, 36px 36px, 36px 36px;
+            min-height: 100vh;
+            overflow-x: hidden;
+            user-select: none;
+        }
+
+        .font-mono-code {
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        /* Arcade Glow Effects */
+        .glow-cyan {
+            box-shadow: 0 0 20px rgba(6, 182, 212, 0.25), inset 0 0 10px rgba(6, 182, 212, 0.1);
+        }
+        .glow-cyan:hover {
+            box-shadow: 0 0 28px rgba(6, 182, 212, 0.45), inset 0 0 14px rgba(6, 182, 212, 0.2);
+        }
+        .glow-purple {
+            box-shadow: 0 0 20px rgba(139, 92, 246, 0.25), inset 0 0 10px rgba(139, 92, 246, 0.1);
+        }
+        .glow-purple:hover {
+            box-shadow: 0 0 28px rgba(139, 92, 246, 0.45), inset 0 0 14px rgba(139, 92, 246, 0.2);
+        }
+        .glow-emerald {
+            box-shadow: 0 0 20px rgba(16, 185, 129, 0.3);
+        }
+
+        /* Animations */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20% { transform: translateX(-8px); }
+            40% { transform: translateX(8px); }
+            60% { transform: translateX(-6px); }
+            80% { transform: translateX(6px); }
+        }
+        .animate-shake {
+            animation: shake 0.4s cubic-bezier(.36,.07,.19,.97) both;
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0.92); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .animate-pop {
+            animation: popIn 0.25s ease-out forwards;
+        }
+
+        @keyframes pulseGlow {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.65; }
+        }
+        .animate-pulse-slow {
+            animation: pulseGlow 2.5s infinite;
+        }
+
+        /* Custom Arcade Buttons */
+        .btn-arcade {
+            transition: all 0.15s ease;
+            border-bottom-width: 4px;
+        }
+        .btn-arcade:active:not(:disabled) {
+            transform: translateY(2px);
+            border-bottom-width: 2px;
+        }
+
+        /* Bit Switch Toggle Styling */
+        .bit-switch {
+            transition: all 0.18s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .bit-switch.active {
+            background: linear-gradient(180deg, #10b981 0%, #059669 100%);
+            border-color: #34d399;
+            color: #ffffff;
+            box-shadow: 0 0 16px rgba(16, 185, 129, 0.5);
+            transform: translateY(-2px);
+        }
+
+        /* Scrollbar styling */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0f172a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #475569;
+        }
+    </style>
+</head>
+<body class="flex flex-col justify-between p-3 sm:p-6">
+
+    <!-- TOP NAVIGATION / STATUS BAR -->
+    <header class="max-w-5xl w-full mx-auto flex flex-wrap items-center justify-between gap-3 mb-4 bg-slate-900/90 border border-slate-800 rounded-2xl px-4 py-3 backdrop-blur-md shadow-xl">
+        <div class="flex items-center gap-3 cursor-pointer" onclick="returnToMenu()">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-500 to-indigo-600 flex items-center justify-center font-mono-code font-extrabold text-white text-lg shadow-lg">
+                J277
+            </div>
+            <div>
+                <h1 class="font-extrabold text-base sm:text-lg tracking-tight text-white leading-tight">
+                    OCR CS <span class="text-cyan-400">REVISION ARCADE</span>
+                </h1>
+                <p class="text-xs text-slate-400 font-mono-code">GCSE Computer Science // 9-1</p>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-2 sm:gap-3">
+            <button id="btn-sound" onclick="toggleSound()" class="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 transition flex items-center gap-1.5 text-xs font-semibold" title="Toggle Sound">
+                <span id="sound-icon">🔊</span>
+                <span class="hidden sm:inline" id="sound-label">SFX ON</span>
+            </button>
+            <button id="btn-quit" onclick="returnToMenu()" class="hidden px-3 py-2 rounded-xl bg-rose-950/70 hover:bg-rose-900/80 border border-rose-800/70 text-rose-300 text-xs font-bold transition">
+                ✕ Exit Run
+            </button>
+        </div>
+    </header>
+
+    <!-- MAIN CONTENT CONTAINER -->
+    <main class="max-w-5xl w-full mx-auto flex-1 flex flex-col justify-center">
+
+        <!-- ==================== SCREEN 1: MAIN MENU ==================== -->
+        <section id="screen-menu" class="animate-pop space-y-6">
+            <!-- Hero Banner -->
+            <div class="bg-slate-900/85 border border-slate-800 rounded-3xl p-6 sm:p-8 shadow-2xl relative overflow-hidden">
+                <div class="absolute top-0 right-0 w-64 h-64 bg-cyan-500/10 rounded-full blur-3xl -mr-20 -mt-20 pointer-events-none"></div>
+                <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
+                    <div class="space-y-2 max-w-2xl">
+                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-cyan-950/80 border border-cyan-700/50 text-cyan-300 text-xs font-mono-code font-semibold">
+                            <span class="w-2 h-2 rounded-full bg-cyan-400 animate-ping"></span> READY PLAYER ONE
+                        </span>
+                        <h2 class="text-2xl sm:text-4xl font-extrabold text-white tracking-tight">
+                            Level Up Your <span class="text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-emerald-400 to-purple-400">OCR J277</span> Grade
+                        </h2>
+                        <p class="text-slate-300 text-sm sm:text-base leading-relaxed">
+                            Select an exam paper for a full 4-stage Arcade Run with streak multipliers, or jump straight into individual topic trainers.
+                        </p>
+                    </div>
+
+                    <!-- High Scores Box -->
+                    <div class="bg-slate-950/90 border border-slate-800 rounded-2xl p-4 min-w-[230px] shrink-0">
+                        <div class="text-xs font-mono-code uppercase tracking-wider text-amber-400 font-bold mb-2.5 flex items-center gap-1.5">
+                            🏆 Personal High Scores
+                        </div>
+                        <div class="space-y-2 text-sm">
+                            <div class="flex justify-between items-center bg-slate-900/90 px-3 py-1.5 rounded-lg border border-slate-800/80">
+                                <span class="text-cyan-300 font-semibold">Paper 1</span>
+                                <span id="hs-paper1" class="font-mono-code font-bold text-white">0</span>
+                            </div>
+                            <div class="flex justify-between items-center bg-slate-900/90 px-3 py-1.5 rounded-lg border border-slate-800/80">
+                                <span class="text-purple-300 font-semibold">Paper 2</span>
+                                <span id="hs-paper2" class="font-mono-code font-bold text-white">0</span>
+                            </div>
+                            <div class="flex justify-between items-center bg-slate-900/90 px-3 py-1.5 rounded-lg border border-slate-800/80">
+                                <span class="text-emerald-300 font-semibold">Mixed Blitz</span>
+                                <span id="hs-mixed" class="font-mono-code font-bold text-white">0</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Paper Selection Cards -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <!-- PAPER 1 CARD -->
+                <div class="bg-slate-900/90 border-2 border-cyan-500/40 hover:border-cyan-400 rounded-3xl p-6 transition-all glow-cyan flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="px-3 py-1 rounded-lg bg-cyan-950 text-cyan-300 font-mono-code text-xs font-bold border border-cyan-800">
+                                J277/01 // 50% OF GCSE
+                            </span>
+                            <span class="text-2xl">🖥️</span>
+                        </div>
+                        <h3 class="text-xl sm:text-2xl font-extrabold text-white mb-2">
+                            Paper 1: Computer Systems
+                        </h3>
+                        <p class="text-slate-400 text-sm mb-5">
+                            Master CPU architecture, FDE registers, memory & storage, network protocols, cyber security, and UK digital legislation.
+                        </p>
+
+                        <!-- Practice Minigame Pills -->
+                        <div class="mb-6">
+                            <p class="text-xs font-mono-code uppercase text-slate-500 font-bold mb-2">Or Practice Single Minigame:</p>
+                            <div class="grid grid-cols-2 gap-2">
+                                <button onclick="startSingleMinigame('p1', 0)" class="text-left px-3 py-2 rounded-xl bg-slate-800/90 hover:bg-cyan-950/70 border border-slate-700 hover:border-cyan-600 text-xs font-semibold text-slate-200 transition truncate">
+                                    ⚡ 1. CPU & Registers
+                                </button>
+                                <button onclick="startSingleMinigame('p1', 1)" class="text-left px-3 py-2 rounded-xl bg-slate-800/90 hover:bg-cyan-950/70 border border-slate-700 hover:border-cyan-600 text-xs font-semibold text-slate-200 transition truncate">
+                                    🛡️ 2. Networks & Security
+                                </button>
+                                <button onclick="startSingleMinigame('p1', 2)" class="text-left px-3 py-2 rounded-xl bg-slate-800/90 hover:bg-cyan-950/70 border border-slate-700 hover:border-cyan-600 text-xs font-semibold text-slate-200 transition truncate">
+                                    💾 3. Memory & Storage
+                                </button>
+                                <button onclick="startSingleMinigame('p1', 3)" class="text-left px-3 py-2 rounded-xl bg-slate-800/90 hover:bg-cyan-950/70 border border-slate-700 hover:border-cyan-600 text-xs font-semibold text-slate-200 transition truncate">
+                                    ⚖️ 4. OS & Ethics Rapid
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button onclick="startFullRun('p1')" class="w-full py-3.5 px-6 rounded-2xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 font-extrabold text-base tracking-wide btn-arcade border-blue-800 shadow-lg flex items-center justify-center gap-2">
+                        <span>▶ START PAPER 1 EXAM RUN</span>
+                    </button>
+                </div>
+
+                <!-- PAPER 2 CARD -->
+                <div class="bg-slate-900/90 border-2 border-purple-500/40 hover:border-purple-400 rounded-3xl p-6 transition-all glow-purple flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="px-3 py-1 rounded-lg bg-purple-950 text-purple-300 font-mono-code text-xs font-bold border border-purple-800">
+                                J277/02 // 50% OF GCSE
+                            </span>
+                            <span class="text-2xl">⚙️</span>
+                        </div>
+                        <h3 class="text-xl sm:text-2xl font-extrabold text-white mb-2">
+                            Paper 2: Computational Thinking & Programming
+                        </h3>
+                        <p class="text-slate-400 text-sm mb-5">
+                            Conquer binary/hex switches, visual logic gate circuits, OCR Exam Reference Language algorithms, and SQL queries.
+                        </p>
+
+                        <!-- Practice Minigame Pills -->
+                        <div class="mb-6">
+                            <p class="text-xs font-mono-code uppercase text-slate-500 font-bold mb-2">Or Practice Single Minigame:</p>
+                            <div class="grid grid-cols-2 gap-2">
+                                <button onclick="startSingleMinigame('p2', 0)" class="text-left px-3 py-2 rounded-xl bg-slate-800/90 hover:bg-purple-950/70 border border-slate-700 hover:border-purple-600 text-xs font-semibold text-slate-200 transition truncate">
+                                    🔢 1. Binary & Hex Hacker
+                                </button>
+                                <button onclick="startSingleMinigame('p2', 1)" class="text-left px-3 py-2 rounded-xl bg-slate-800/90 hover:bg-purple-950/70 border border-slate-700 hover:border-purple-600 text-xs font-semibold text-slate-200 transition truncate">
+                                    🔌 2. Logic Gate Lab
+                                </button>
+                                <button onclick="startSingleMinigame('p2', 2)" class="text-left px-3 py-2 rounded-xl bg-slate-800/90 hover:bg-purple-950/70 border border-slate-700 hover:border-purple-600 text-xs font-semibold text-slate-200 transition truncate">
+                                    🧩 3. Algorithm Debugger
+                                </button>
+                                <button onclick="startSingleMinigame('p2', 3)" class="text-left px-3 py-2 rounded-xl bg-slate-800/90 hover:bg-purple-950/70 border border-slate-700 hover:border-purple-600 text-xs font-semibold text-slate-200 transition truncate">
+                                    🗄️ 4. SQL & Data Builder
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button onclick="startFullRun('p2')" class="w-full py-3.5 px-6 rounded-2xl bg-gradient-to-r from-purple-500 to-indigo-600 hover:from-purple-400 hover:to-indigo-500 text-white font-extrabold text-base tracking-wide btn-arcade border-indigo-900 shadow-lg flex items-center justify-center gap-2">
+                        <span>▶ START PAPER 2 EXAM RUN</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Mixed Synoptic Blitz Banner -->
+            <div class="bg-gradient-to-r from-emerald-950/80 via-slate-900 to-teal-950/80 border border-emerald-500/40 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row items-center justify-between gap-4">
+                <div class="flex items-center gap-3.5">
+                    <div class="w-12 h-12 rounded-2xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-2xl shrink-0">
+                        🔥
+                    </div>
+                    <div>
+                        <h4 class="font-extrabold text-white text-base sm:text-lg">Synoptic Mixed Blitz (Paper 1 + Paper 2)</h4>
+                        <p class="text-xs sm:text-sm text-emerald-200/80">Randomly mixes all 8 minigames for ultimate exam readiness!</p>
+                    </div>
+                </div>
+                <button onclick="startFullRun('mixed')" class="w-full sm:w-auto px-6 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm btn-arcade border-emerald-700 shrink-0">
+                    ⚡ PLAY MIXED BLITZ
+                </button>
+            </div>
+        </section>
+
+        <!-- ==================== SCREEN 2: ACTIVE GAMEPLAY ==================== -->
+        <section id="screen-game" class="hidden space-y-4">
+            <!-- Arcade HUD -->
+            <div class="bg-slate-900/95 border border-slate-800 rounded-2xl p-3 sm:p-4 shadow-xl">
+                <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+                    <!-- Stage & Minigame Title -->
+                    <div class="flex items-center gap-2.5">
+                        <span id="hud-stage-badge" class="px-2.5 py-1 rounded-lg bg-cyan-950 border border-cyan-700 text-cyan-300 font-mono-code text-xs font-bold">
+                            STAGE 1/4
+                        </span>
+                        <h2 id="hud-game-title" class="font-extrabold text-white text-sm sm:text-lg">
+                            CPU & Registers
+                        </h2>
+                    </div>
+
+                    <!-- Stats: Lives, Streak, Score -->
+                    <div class="flex items-center gap-3 sm:gap-5">
+                        <!-- Lives -->
+                        <div id="hud-lives" class="flex items-center gap-1 text-base sm:text-lg" title="Lives Remaining">
+                            ❤️ ❤️ ❤️
+                        </div>
+
+                        <!-- Multiplier -->
+                        <div id="hud-streak-box" class="px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-700 font-mono-code text-xs sm:text-sm font-extrabold text-amber-400">
+                            🔥 x1
+                        </div>
+
+                        <!-- Score -->
+                        <div class="text-right">
+                            <span class="text-[10px] font-mono-code uppercase text-slate-400 block leading-none">SCORE</span>
+                            <span id="hud-score" class="font-mono-code font-extrabold text-lg sm:text-xl text-emerald-400 leading-tight">0</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Countdown Progress Bar -->
+                <div class="w-full h-2.5 bg-slate-950 rounded-full overflow-hidden border border-slate-800">
+                    <div id="hud-timer-bar" class="h-full bg-gradient-to-r from-emerald-400 via-cyan-400 to-blue-500 transition-all duration-100 ease-linear" style="width: 100%;"></div>
+                </div>
+            </div>
+
+            <!-- Interactive Minigame Arena -->
+            <div id="game-arena" class="bg-slate-900/95 border border-slate-800 rounded-3xl p-5 sm:p-8 shadow-2xl min-h-[370px] flex flex-col justify-between relative">
+                <!-- Dynamic content injected here by JS -->
+            </div>
+
+            <!-- Educational Feedback Banner (Appears after answering) -->
+            <div id="feedback-banner" class="hidden rounded-2xl p-4 sm:p-5 border-2 animate-pop shadow-xl">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div class="space-y-1">
+                        <div class="flex items-center gap-2">
+                            <span id="fb-icon" class="text-xl">✅</span>
+                            <h3 id="fb-title" class="font-extrabold text-base sm:text-lg">Correct! +150 pts</h3>
+                        </div>
+                        <p id="fb-explanation" class="text-sm text-slate-200 leading-relaxed">
+                            Explanation goes here.
+                        </p>
+                    </div>
+                    <button id="btn-next-q" onclick="nextQuestion()" class="px-6 py-3 rounded-xl bg-white text-slate-950 hover:bg-slate-200 font-extrabold text-sm shrink-0 btn-arcade border-slate-400 shadow-md">
+                        Next Question ➔
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== SCREEN 3: END OF RUN SUMMARY ==================== -->
+        <section id="screen-summary" class="hidden animate-pop">
+            <div class="bg-slate-900/95 border border-slate-800 rounded-3xl p-6 sm:p-10 shadow-2xl max-w-3xl mx-auto text-center space-y-6">
+                <div id="sum-badge" class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-300 font-mono-code text-xs font-extrabold">
+                    🏆 NEW HIGH SCORE!
+                </div>
+
+                <div>
+                    <h2 id="sum-heading" class="text-3xl sm:text-4xl font-extrabold text-white mb-2">Exam Run Complete!</h2>
+                    <p id="sum-subtitle" class="text-slate-400 text-sm sm:text-base">Paper 1: Computer Systems (J277/01)</p>
+                </div>
+
+                <!-- Score & Grade Estimation Grid -->
+                <div class="grid grid-cols-3 gap-3 sm:gap-4 max-w-xl mx-auto">
+                    <div class="bg-slate-950 border border-slate-800 rounded-2xl p-4">
+                        <span class="text-xs font-mono-code text-slate-400 uppercase block mb-1">Final Score</span>
+                        <span id="sum-score" class="text-2xl sm:text-3xl font-mono-code font-extrabold text-emerald-400">0</span>
+                    </div>
+                    <div class="bg-slate-950 border border-slate-800 rounded-2xl p-4">
+                        <span class="text-xs font-mono-code text-slate-400 uppercase block mb-1">Accuracy</span>
+                        <span id="sum-accuracy" class="text-2xl sm:text-3xl font-mono-code font-extrabold text-cyan-400">0%</span>
+                    </div>
+                    <div class="bg-slate-950 border border-slate-800 rounded-2xl p-4">
+                        <span class="text-xs font-mono-code text-slate-400 uppercase block mb-1">Target Grade</span>
+                        <span id="sum-grade" class="text-2xl sm:text-3xl font-mono-code font-extrabold text-purple-400">9</span>
+                    </div>
+                </div>
+
+                <!-- Revision Focus Recommendations -->
+                <div class="bg-slate-950/90 border border-slate-800 rounded-2xl p-5 text-left">
+                    <h3 class="text-xs font-mono-code uppercase tracking-wider text-slate-400 font-bold mb-3">
+                        📋 OCR J277 Revision Diagnostics
+                    </h3>
+                    <div id="sum-diagnostics" class="space-y-2 text-sm text-slate-300">
+                        <!-- Populated dynamically -->
+                    </div>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
+                    <button id="btn-replay" class="w-full sm:w-auto px-7 py-3.5 rounded-2xl bg-gradient-to-r from-cyan-500 to-emerald-500 hover:from-cyan-400 hover:to-emerald-400 text-slate-950 font-extrabold text-sm btn-arcade border-emerald-800">
+                        ↻ Play Again
+                    </button>
+                    <button onclick="returnToMenu()" class="w-full sm:w-auto px-7 py-3.5 rounded-2xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-sm btn-arcade border-slate-950">
+                        ☰ Back to Paper Select
+                    </button>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="max-w-5xl w-full mx-auto mt-6 text-center text-xs text-slate-500 font-mono-code">
+        OCR GCSE Computer Science (J277) Revision Trainer • Built for Classroom & Home Revision
+    </footer>
+
+    <!-- ==================== JAVASCRIPT GAME ENGINE & QUESTION BANK ==================== -->
+    <script>
+        /* ============================================================================
+           1. WEB AUDIO API SYNTHESIZER (Retro Arcade Sound Effects)
+           ============================================================================ */
+        let soundEnabled = true;
+        let audioCtx = null;
+
+        function initAudio() {
+            if (!audioCtx) {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                if (AudioContext) audioCtx = new AudioContext();
+            }
+            if (audioCtx && audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            document.getElementById('sound-icon').textContent = soundEnabled ? '🔊' : '🔇';
+            document.getElementById('sound-label').textContent = soundEnabled ? 'SFX ON' : 'MUTED';
+            if (soundEnabled) {
+                initAudio();
+                playTone(523.25, 'sine', 0.08, 0.1);
+            }
+        }
+
+        function playTone(freq, type = 'sine', duration = 0.12, volume = 0.15, delay = 0) {
+            if (!soundEnabled) return;
+            try {
+                initAudio();
+                if (!audioCtx) return;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, audioCtx.currentTime + delay);
+                gain.gain.setValueAtTime(volume, audioCtx.currentTime + delay);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + delay + duration);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(audioCtx.currentTime + delay);
+                osc.stop(audioCtx.currentTime + delay + duration);
+            } catch (e) {
+                // Ignore audio context autoplay restrictions if triggered before gesture
+            }
+        }
+
+        const sfx = {
+            click: () => playTone(600, 'triangle', 0.05, 0.08),
+            toggle: () => playTone(440, 'sine', 0.06, 0.1),
+            correct: () => {
+                playTone(523.25, 'triangle', 0.1, 0.15, 0);     // C5
+                playTone(659.25, 'triangle', 0.1, 0.15, 0.08);  // E5
+                playTone(783.99, 'triangle', 0.18, 0.18, 0.16); // G5
+            },
+            wrong: () => {
+                playTone(220, 'sawtooth', 0.18, 0.15, 0);
+                playTone(175, 'sawtooth', 0.25, 0.15, 0.14);
+            },
+            win: () => {
+                playTone(523.25, 'square', 0.1, 0.1, 0);
+                playTone(659.25, 'square', 0.1, 0.1, 0.1);
+                playTone(783.99, 'square', 0.1, 0.1, 0.2);
+                playTone(1046.5, 'square', 0.3, 0.12, 0.3);
+            }
+        };
+
+        /* ============================================================================
+           2. OCR GCSE (J277) CURRICULUM QUESTION BANK
+           ============================================================================ */
+        const QUESTION_BANK = {
+            // -------------------- PAPER 1: COMPUTER SYSTEMS (J277/01) --------------------
+            p1: [
+                // MINIGAME 0: Fetch-Decode-Execute & CPU Registers
+                {
+                    id: 'p1_m0',
+                    title: 'CPU & FDE Registers',
+                    topicTag: '1.1 Systems Architecture (CPU & Registers)',
+                    timeLimit: 18,
+                    questions: [
+                        {
+                            prompt: "Holds the memory address of the NEXT instruction to be fetched from RAM.",
+                            badge: "FDE REGISTER",
+                            options: ["Program Counter (PC)", "Memory Data Register (MDR)", "Accumulator (ACC)", "Arithmetic Logic Unit (ALU)"],
+                            answer: "Program Counter (PC)",
+                            explanation: "The Program Counter (PC) stores the address of the next instruction to be fetched and increments by 1 during each Fetch-Decode-Execute cycle."
+                        },
+                        {
+                            prompt: "Temporarily stores the results of mathematical and logical calculations carried out by the ALU.",
+                            badge: "CPU REGISTER",
+                            options: ["Accumulator (ACC)", "Memory Address Register (MAR)", "Control Unit (CU)", "Program Counter (PC)"],
+                            answer: "Accumulator (ACC)",
+                            explanation: "The Accumulator (ACC) is a register inside the CPU that holds intermediate arithmetic and logic results from the ALU."
+                        },
+                        {
+                            prompt: "Holds the memory address of the current instruction or data being read from or written to RAM.",
+                            badge: "FDE REGISTER",
+                            options: ["Memory Address Register (MAR)", "Memory Data Register (MDR)", "Program Counter (PC)", "Cache"],
+                            answer: "Memory Address Register (MAR)",
+                            explanation: "The MAR (Memory Address Register) holds the RAM location address where data is about to be fetched from or written to."
+                        },
+                        {
+                            prompt: "Holds the actual data or instruction that has just been fetched from memory, or is waiting to be written to memory.",
+                            badge: "FDE REGISTER",
+                            options: ["Memory Data Register (MDR)", "Memory Address Register (MAR)", "Control Unit (CU)", "Accumulator (ACC)"],
+                            answer: "Memory Data Register (MDR)",
+                            explanation: "The MDR (Memory Data Register) acts as a buffer storing the actual data/instruction transferred along the data bus."
+                        },
+                        {
+                            prompt: "Decodes instructions, sends control signals to coordinate CPU components, and regulates timing via the clock.",
+                            badge: "CPU COMPONENT",
+                            options: ["Control Unit (CU)", "Arithmetic Logic Unit (ALU)", "Cache Memory", "Program Counter (PC)"],
+                            answer: "Control Unit (CU)",
+                            explanation: "The Control Unit (CU) decodes instructions and directs the flow of data across the CPU using control signals."
+                        },
+                        {
+                            prompt: "Performs addition, subtraction, binary shifts, and logical comparisons (AND, OR, NOT, <, >).",
+                            badge: "CPU COMPONENT",
+                            options: ["Arithmetic Logic Unit (ALU)", "Control Unit (CU)", "Memory Data Register (MDR)", "ROM"],
+                            answer: "Arithmetic Logic Unit (ALU)",
+                            explanation: "The ALU executes all arithmetic operations and logical comparisons inside the processor."
+                        },
+                        {
+                            prompt: "Very fast memory located on or close to the CPU that stores frequently used instructions to reduce RAM access.",
+                            badge: "CPU PERFORMANCE",
+                            options: ["Cache", "Virtual Memory", "Secondary Storage", "BIOS ROM"],
+                            answer: "Cache",
+                            explanation: "Cache is ultra-fast volatile memory inside the CPU. Larger cache means fewer slow trips to main memory (RAM)."
+                        }
+                    ]
+                },
+
+                // MINIGAME 1: Network & Security Defender
+                {
+                    id: 'p1_m1',
+                    title: 'Network & Security Defender',
+                    topicTag: '1.3 Networks & 1.4 Network Security',
+                    timeLimit: 20,
+                    questions: [
+                        {
+                            prompt: "Translates human-readable domain names (like ocr.org.uk) into IP addresses.",
+                            badge: "NETWORK PROTOCOL / SERVICE",
+                            options: ["DNS (Domain Name System)", "DHCP", "HTTPS", "MAC Addressing"],
+                            answer: "DNS (Domain Name System)",
+                            explanation: "DNS (Domain Name System) looks up domain names and returns the corresponding IP address so devices can connect."
+                        },
+                        {
+                            prompt: "An attacker floods a web server with millions of fake requests so legitimate users cannot access the site.",
+                            badge: "CYBER THREAT",
+                            options: ["DDoS Attack", "SQL Injection", "Phishing", "Brute-Force Attack"],
+                            answer: "DDoS Attack",
+                            explanation: "A Distributed Denial of Service (DDoS) attack overwhelms a server's bandwidth or resources using a botnet of infected devices."
+                        },
+                        {
+                            prompt: "Tricking victims into revealing passwords or bank details by sending fraudulent emails disguised as trusted companies.",
+                            badge: "SOCIAL ENGINEERING",
+                            options: ["Phishing", "Pharming", "Malware", "Packet Sniffing"],
+                            answer: "Phishing",
+                            explanation: "Phishing relies on social engineering via fake emails/messages to deceive users into handing over sensitive data."
+                        },
+                        {
+                            prompt: "Entering malicious database code into a website's login box to bypass authentication or steal records.",
+                            badge: "WEB VULNERABILITY",
+                            options: ["SQL Injection", "Brute-Force Attack", "DDoS Attack", "Ransomware"],
+                            answer: "SQL Injection",
+                            explanation: "SQL Injection exploits poor input validation by inserting SQL commands into form fields to manipulate the backend database."
+                        },
+                        {
+                            prompt: "Inspects incoming and outgoing network packets against security rules, blocking unauthorised traffic.",
+                            badge: "NETWORK DEFENCE",
+                            options: ["Firewall", "Router", "Switch", "Defragmenter"],
+                            answer: "Firewall",
+                            explanation: "A firewall monitors network traffic and blocks packets that do not match permitted ports/IP rules."
+                        },
+                        {
+                            prompt: "Scrambles plaintext into ciphertext using a key so intercepted Wi-Fi data cannot be understood.",
+                            badge: "DATA PROTECTION",
+                            options: ["Encryption", "Compression", "Validation", "MAC Filtering"],
+                            answer: "Encryption",
+                            explanation: "Encryption scrambles data using an algorithm and key; without the decryption key, intercepted packets are unreadable."
+                        },
+                        {
+                            prompt: "Protocol used for sending emails from a client to a mail server, or between mail servers.",
+                            badge: "APPLICATION LAYER PROTOCOL",
+                            options: ["SMTP", "IMAP", "FTP", "HTTP"],
+                            answer: "SMTP",
+                            explanation: "SMTP (Simple Mail Transfer Protocol) sends emails, whereas IMAP/POP3 are used to retrieve emails from a server."
+                        }
+                    ]
+                },
+
+                // MINIGAME 2: Memory & Storage Sorter
+                {
+                    id: 'p1_m2',
+                    title: 'Memory & Storage Sorter',
+                    topicTag: '1.2 Memory & Secondary Storage',
+                    timeLimit: 18,
+                    questions: [
+                        {
+                            prompt: "Volatile main memory that stores currently running programs, the OS, and open files.",
+                            badge: "PRIMARY STORAGE",
+                            options: ["RAM (Random Access Memory)", "ROM (Read Only Memory)", "Solid State Drive (SSD)", "Magnetic Tape"],
+                            answer: "RAM (Random Access Memory)",
+                            explanation: "RAM is volatile (loses contents when power is off) and holds active programs and data currently in use by the CPU."
+                        },
+                        {
+                            prompt: "Non-volatile memory chip on the motherboard that stores the BIOS / bootstrap loader to boot up the computer.",
+                            badge: "PRIMARY STORAGE",
+                            options: ["ROM (Read Only Memory)", "RAM", "CPU Cache", "Virtual Memory"],
+                            answer: "ROM (Read Only Memory)",
+                            explanation: "ROM is non-volatile and read-only, preserving essential startup instructions (BIOS/UEFI) even when powered off."
+                        },
+                        {
+                            prompt: "Section of secondary storage used as temporary RAM when physical RAM becomes completely full.",
+                            badge: "MEMORY MANAGEMENT",
+                            options: ["Virtual Memory", "Cache Memory", "Optical Storage", "Accumulator"],
+                            answer: "Virtual Memory",
+                            explanation: "Virtual memory moves inactive pages from RAM to secondary storage, preventing crashes when RAM is full (though slower)."
+                        },
+                        {
+                            prompt: "Uses laser beams to burn pits and lands onto a reflective surface. Cheap and portable, but easily scratched.",
+                            badge: "SECONDARY STORAGE TYPE",
+                            options: ["Optical Storage (CD/DVD/Blu-ray)", "Solid State Storage (SSD)", "Magnetic Storage (HDD)", "Cloud RAM"],
+                            answer: "Optical Storage (CD/DVD/Blu-ray)",
+                            explanation: "Optical media (CD, DVD, Blu-ray) uses lasers to read microscopic pits and lands on spinning discs."
+                        },
+                        {
+                            prompt: "Uses flash memory with NO moving parts; very fast access speeds, durable, and low power consumption.",
+                            badge: "SECONDARY STORAGE TYPE",
+                            options: ["Solid State Storage (SSD)", "Hard Disk Drive (HDD)", "Blu-ray Disc", "Magnetic Tape"],
+                            answer: "Solid State Storage (SSD)",
+                            explanation: "Solid state drives store data electronically in flash memory cells—no moving parts makes them fast and shock-resistant."
+                        },
+                        {
+                            prompt: "Uses spinning platters and a read/write head with magnetic polarity; high capacity at a low cost per gigabyte.",
+                            badge: "SECONDARY STORAGE TYPE",
+                            options: ["Magnetic Storage (HDD)", "Solid State Drive (SSD)", "USB Flash Drive", "SD Card"],
+                            answer: "Magnetic Storage (HDD)",
+                            explanation: "Hard Disk Drives (HDDs) use magnetised spinning platters; ideal for cheap high-capacity desktop/server storage."
+                        }
+                    ]
+                },
+
+                // MINIGAME 3: OS, Embedded Systems & UK Legislation
+                {
+                    id: 'p1_m3',
+                    title: 'OS, Ethics & Legislation',
+                    topicTag: '1.5 Systems Software & 1.6 Ethical/Legal/Cultural',
+                    timeLimit: 20,
+                    questions: [
+                        {
+                            prompt: "UK law making it illegal to gain unauthorised access to computer systems or spread malware.",
+                            badge: "UK LEGISLATION",
+                            options: ["Computer Misuse Act 1990", "Data Protection Act 2018", "Copyright, Designs and Patents Act 1988", "Freedom of Information Act 2000"],
+                            answer: "Computer Misuse Act 1990",
+                            explanation: "The Computer Misuse Act 1990 criminalises hacking (unauthorised access) and impairing systems via malware."
+                        },
+                        {
+                            prompt: "UK law requiring companies to keep personal data accurate, secure, and only use it for stated purposes.",
+                            badge: "UK LEGISLATION",
+                            options: ["Data Protection Act 2018 (GDPR)", "Computer Misuse Act 1990", "Copyright, Designs and Patents Act 1988", "Creative Commons Act"],
+                            answer: "Data Protection Act 2018 (GDPR)",
+                            explanation: "The Data Protection Act 2018 enforces GDPR rules protecting individuals' personal data stored by organisations."
+                        },
+                        {
+                            prompt: "Protects creators of software, music, and digital media from illegal copying or piracy.",
+                            badge: "UK LEGISLATION",
+                            options: ["Copyright, Designs and Patents Act 1988", "Computer Misuse Act 1990", "Data Protection Act 2018", "Open Source Licence"],
+                            answer: "Copyright, Designs and Patents Act 1988",
+                            explanation: "The Copyright, Designs and Patents Act 1988 automatically protects original intellectual property like code and media."
+                        },
+                        {
+                            prompt: "A computer system built into a larger mechanical/electrical device dedicated to a single specific function (e.g., washing machine).",
+                            badge: "SYSTEMS ARCHITECTURE",
+                            options: ["Embedded System", "General Purpose Computer", "Mainframe Server", "Virtual Machine"],
+                            answer: "Embedded System",
+                            explanation: "Embedded systems have dedicated hardware/firmware built into appliances, cars, or traffic lights for specific tasks."
+                        },
+                        {
+                            prompt: "Utility software that rearranges fragmented file parts on a magnetic HDD into contiguous blocks to speed up file access.",
+                            badge: "SYSTEMS SOFTWARE",
+                            options: ["Defragmentation", "Encryption Software", "Lossy Compression", "Device Driver"],
+                            answer: "Defragmentation",
+                            explanation: "Defragmentation groups split file fragments together on an HDD so the read/write head moves less. (Not needed on SSDs!)"
+                        },
+                        {
+                            prompt: "Software distributed with its source code freely available for anyone to inspect, modify, and share.",
+                            badge: "SOFTWARE LICENSING",
+                            options: ["Open Source Software", "Proprietary Software", "Firmware", "Shareware"],
+                            answer: "Open Source Software",
+                            explanation: "Open source software grants users access to the underlying source code to study, customize, and redistribute."
+                        }
+                    ]
+                }
+            ],
+
+            // -------------------- PAPER 2: COMPUTATIONAL THINKING & PROGRAMMING (J277/02) --------------------
+            p2: [
+                // MINIGAME 0: Interactive Binary & Hex Hacker
+                {
+                    id: 'p2_m0',
+                    title: 'Binary & Hex Hacker',
+                    topicTag: '2.6 Data Representation (Binary & Hex)',
+                    timeLimit: 26,
+                    questions: [
+                        {
+                            type: 'binary-switches',
+                            prompt: "Flip the 8-bit binary switches to represent the Denary number:",
+                            targetDenary: 42,
+                            explanation: "42 = 32 + 8 + 2 → In 8-bit binary: 00101010."
+                        },
+                        {
+                            type: 'binary-switches',
+                            prompt: "Flip the 8-bit binary switches to represent the Denary number:",
+                            targetDenary: 149,
+                            explanation: "149 = 128 + 16 + 4 + 1 → In 8-bit binary: 10010101."
+                        },
+                        {
+                            type: 'binary-switches',
+                            prompt: "Flip the 8-bit binary switches to represent Hexadecimal 2F:",
+                            targetDenary: 47,
+                            explanation: "Hex 2 = 2×16 (32), Hex F = 15. 32 + 15 = 47 → Binary: 00101111."
+                        },
+                        {
+                            type: 'binary-switches',
+                            prompt: "Perform a LEFT Binary Shift of 1 place on 00010110 (22). Set the new 8-bit result:",
+                            targetDenary: 44,
+                            explanation: "Shifting 00010110 left by 1 place multiplies by 2 (22 × 2 = 44) → 00101100."
+                        },
+                        {
+                            type: 'binary-switches',
+                            prompt: "Flip the 8-bit binary switches to represent the Denary number:",
+                            targetDenary: 205,
+                            explanation: "205 = 128 + 64 + 8 + 4 + 1 → In 8-bit binary: 11001101."
+                        },
+                        {
+                            type: 'binary-switches',
+                            prompt: "Perform a RIGHT Binary Shift of 2 places on 01100000 (96). Set the new 8-bit result:",
+                            targetDenary: 24,
+                            explanation: "Shifting right by 2 places divides by 4 (96 ÷ 4 = 24) → 00011000."
+                        }
+                    ]
+                },
+
+                // MINIGAME 1: Logic Gate Circuit Lab
+                {
+                    id: 'p2_m1',
+                    title: 'Logic Gate Circuit Lab',
+                    topicTag: '2.4 Boolean Logic & Truth Tables',
+                    timeLimit: 22,
+                    questions: [
+                        {
+                            type: 'logic-gate',
+                            gate: 'AND',
+                            inA: 1,
+                            inB: 0,
+                            prompt: "Evaluate the output Q for this AND gate when A = 1 and B = 0:",
+                            answer: 0,
+                            explanation: "An AND gate outputs 1 ONLY when both inputs A and B are 1. Since B = 0, Q = 0."
+                        },
+                        {
+                            type: 'logic-gate',
+                            gate: 'OR',
+                            inA: 0,
+                            inB: 1,
+                            prompt: "Evaluate the output Q for this OR gate when A = 0 and B = 1:",
+                            answer: 1,
+                            explanation: "An OR gate outputs 1 if at least one input is 1. Since B = 1, Q = 1."
+                        },
+                        {
+                            type: 'logic-gate',
+                            gate: 'NOT',
+                            inA: 0,
+                            inB: null,
+                            prompt: "Evaluate the output Q for this NOT gate when input A = 0:",
+                            answer: 1,
+                            explanation: "A NOT gate inverts the input: 0 becomes 1, and 1 becomes 0."
+                        },
+                        {
+                            type: 'logic-gate',
+                            gate: 'NAND_COMBO',
+                            inA: 1,
+                            inB: 1,
+                            prompt: "Combined Circuit: A = 1 and B = 1 pass into an AND gate, followed by a NOT gate. What is Q?",
+                            answer: 0,
+                            explanation: "1 AND 1 = 1. Passing that 1 into the NOT gate inverts it to Q = 0."
+                        },
+                        {
+                            type: 'logic-gate',
+                            gate: 'NOR_COMBO',
+                            inA: 0,
+                            inB: 0,
+                            prompt: "Combined Circuit: A = 0 and B = 0 pass into an OR gate, followed by a NOT gate. What is Q?",
+                            answer: 1,
+                            explanation: "0 OR 0 = 0. Passing 0 into the NOT gate inverts it to Q = 1."
+                        }
+                    ]
+                },
+
+                // MINIGAME 2: Algorithm & OCR Exam Reference Language Debugger
+                {
+                    id: 'p2_m2',
+                    title: 'Algorithm & Code Debugger',
+                    topicTag: '2.1 Algorithms & 2.2 Programming Fundamentals',
+                    timeLimit: 25,
+                    questions: [
+                        {
+                            prompt: "Which searching algorithm repeatedly divides a SORTED list in half to find a target item?",
+                            badge: "2.1 SEARCH ALGORITHMS",
+                            code: "low = 0\nhigh = list.length - 1\nwhile low <= high\n    mid = (low + high) DIV 2",
+                            options: ["Binary Search", "Linear Search", "Bubble Sort", "Merge Sort"],
+                            answer: "Binary Search",
+                            explanation: "Binary Search requires a sorted list and halves the search space each iteration using the midpoint."
+                        },
+                        {
+                            prompt: "What does this OCR Exam Reference Language snippet output?",
+                            badge: "STRING MANIPULATION",
+                            code: "word = \"COMPUTER\"\nprint(word.substring(0, 4))",
+                            options: ["COMP", "COMPU", "OMPU", "Error"],
+                            answer: "COMP",
+                            explanation: "In OCR Exam Reference Language, substring(startIndex, length) starts at index 0 ('C') and takes 4 characters: 'COMP'."
+                        },
+                        {
+                            prompt: "Which sorting algorithm splits a list into individual 1-element lists and then merges them back in order?",
+                            badge: "2.1 SORT ALGORITHMS",
+                            options: ["Merge Sort", "Bubble Sort", "Insertion Sort", "Linear Search"],
+                            answer: "Merge Sort",
+                            explanation: "Merge Sort is a divide-and-conquer algorithm that splits lists recursively and merges sublists in sorted order."
+                        },
+                        {
+                            prompt: "What is the final value of total after this OCR loop finishes?",
+                            badge: "TRACE TABLE CHALLENGE",
+                            code: "total = 0\nfor i = 1 to 4\n    total = total + i\nnext i",
+                            options: ["10", "6", "4", "15"],
+                            answer: "10",
+                            explanation: "In OCR Exam Reference Language, 'for i = 1 to 4' is inclusive! 1 + 2 + 3 + 4 = 10."
+                        },
+                        {
+                            prompt: "Which operator returns the REMAINDER of an integer division in OCR Exam Reference Language?",
+                            badge: "ARITHMETIC OPERATORS",
+                            code: "x = 17 ___ 5   // x becomes 2",
+                            options: ["MOD", "DIV", "/", "^"],
+                            answer: "MOD",
+                            explanation: "MOD gives the remainder (17 ÷ 5 = 3 remainder 2), whereas DIV gives the whole integer quotient (3)."
+                        },
+                        {
+                            prompt: "What happens if you run Binary Search on an UNSORTED array?",
+                            badge: "ALGORITHM PRECONDITIONS",
+                            options: ["It may fail to find an item that is actually in the list", "It automatically sorts the list first", "It runs faster than on a sorted list", "It becomes a Merge Sort"],
+                            answer: "It may fail to find an item that is actually in the list",
+                            explanation: "Binary Search assumes items are ordered so it can discard half the list; on unsorted data, it can discard the half containing the target."
+                        }
+                    ]
+                },
+
+                // MINIGAME 3: SQL & Defensive Design Builder
+                {
+                    id: 'p2_m3',
+                    title: 'SQL & Data Types Builder',
+                    topicTag: '2.2 SQL Databases & 2.3 Robust Programs',
+                    timeLimit: 25,
+                    questions: [
+                        {
+                            type: 'sql-builder',
+                            prompt: "Build the SQL query to retrieve the Name and Grade of all students in Year 11 from the table Students:",
+                            tokens: ["SELECT", "Name, Grade", "FROM", "Students", "WHERE", "Year = 11"],
+                            distractors: ["UPDATE", "TABLE", "SORT BY"],
+                            explanation: "Standard OCR SQL order is SELECT [fields] FROM [table] WHERE [condition]."
+                        },
+                        {
+                            type: 'sql-builder',
+                            prompt: "Build the SQL query to fetch ALL columns (*) from the table Games where Price is less than 20:",
+                            tokens: ["SELECT", "*", "FROM", "Games", "WHERE", "Price < 20"],
+                            distractors: ["ALL", "GET", "IF"],
+                            explanation: "SELECT * selects every field from the specified table matching the WHERE condition."
+                        },
+                        {
+                            prompt: "Which data type should be used to store a UK phone number like \"07700900123\" so the leading zero is not lost?",
+                            badge: "2.2 DATA TYPES",
+                            options: ["String", "Integer", "Real / Float", "Boolean"],
+                            answer: "String",
+                            explanation: "Integers strip leading zeros (turning 07700... into 7700...). Phone numbers aren't used in maths, so store them as a String."
+                        },
+                        {
+                            prompt: "Testing a program using boundary data (e.g., entering 0, 1, 100, 101 for a 1–100 percentage input) is part of:",
+                            badge: "2.3 TESTING & ROBUSTNESS",
+                            options: ["Iterative & Final Testing", "Syntax Error Checking", "Code Indentation", "Authentication"],
+                            answer: "Iterative & Final Testing",
+                            explanation: "Boundary testing checks values right on the edge of valid/invalid limits to ensure input validation works properly."
+                        },
+                        {
+                            prompt: "Using meaningful variable names, comments, and indentation makes a program easier to read and update. This is called:",
+                            badge: "2.3 DEFENSIVE DESIGN",
+                            options: ["Maintainability", "Input Sanitisation", "Authentication", "Compilation"],
+                            answer: "Maintainability",
+                            explanation: "Maintainability helps programmers (including your future self!) understand, debug, and upgrade code efficiently."
+                        }
+                    ]
+                }
+            ]
+        };
+
+        /* ============================================================================
+           3. GAME STATE & HIGH SCORES MANAGEMENT
+           ============================================================================ */
+        let gameState = {
+            mode: 'p1',          // 'p1', 'p2', or 'mixed'
+            isSingleGame: false, // true if practicing 1 specific minigame
+            stages: [],          // array of minigame objects for current run
+            currentStageIdx: 0,
+            stageQuestions: [],
+            currentQIdx: 0,
+            score: 0,
+            streak: 0,
+            lives: 3,
+            totalAnswered: 0,
+            totalCorrect: 0,
+            missedTopics: new Set(),
+            timerInterval: null,
+            timeRemaining: 20,
+            maxTime: 20,
+            awaitingNext: false,
+            // Interactive sub-states
+            bitArray: [0, 0, 0, 0, 0, 0, 0, 0],
+            selectedSqlTokens: []
+        };
+
+        function loadHighScores() {
+            const scores = JSON.parse(localStorage.getItem('ocr_j277_highscores') || '{"p1":0,"p2":0,"mixed":0}');
+            document.getElementById('hs-paper1').textContent = scores.p1.toLocaleString();
+            document.getElementById('hs-paper2').textContent = scores.p2.toLocaleString();
+            document.getElementById('hs-mixed').textContent = scores.mixed.toLocaleString();
+            return scores;
+        }
+
+        function saveHighScore(mode, newScore) {
+            const scores = loadHighScores();
+            let isNewRecord = false;
+            if (newScore > (scores[mode] || 0)) {
+                scores[mode] = newScore;
+                localStorage.setItem('ocr_j277_highscores', JSON.stringify(scores));
+                loadHighScores();
+                isNewRecord = true;
+            }
+            return isNewRecord;
+        }
+
+        function shuffleArray(arr) {
+            const copy = [...arr];
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy;
+        }
+
+        /* ============================================================================
+           4. NAVIGATION & RUN INITIALIZATION
+           ============================================================================ */
+        function showScreen(screenId) {
+            ['screen-menu', 'screen-game', 'screen-summary'].forEach(id => {
+                document.getElementById(id).classList.add('hidden');
+            });
+            document.getElementById(screenId).classList.remove('hidden');
+
+            const quitBtn = document.getElementById('btn-quit');
+            if (screenId === 'screen-game') {
+                quitBtn.classList.remove('hidden');
+            } else {
+                quitBtn.classList.add('hidden');
+            }
+        }
+
+        function returnToMenu() {
+            clearInterval(gameState.timerInterval);
+            sfx.click();
+            loadHighScores();
+            showScreen('screen-menu');
+        }
+
+        function startFullRun(mode) {
+            sfx.click();
+            let selectedStages = [];
+            if (mode === 'p1') {
+                selectedStages = [...QUESTION_BANK.p1];
+            } else if (mode === 'p2') {
+                selectedStages = [...QUESTION_BANK.p2];
+            } else {
+                // Synoptic mixed: 2 from Paper 1 + 2 from Paper 2 shuffled
+                const p1Shuffled = shuffleArray(QUESTION_BANK.p1).slice(0, 2);
+                const p2Shuffled = shuffleArray(QUESTION_BANK.p2).slice(0, 2);
+                selectedStages = shuffleArray([...p1Shuffled, ...p2Shuffled]);
+            }
+
+            initRun({
+                mode,
+                isSingleGame: false,
+                stages: selectedStages,
+                questionsPerStage: 2 // 4 stages * 2 questions = 8 fast-paced rounds per Exam Run
+            });
+        }
+
+        function startSingleMinigame(paper, gameIndex) {
+            sfx.click();
+            const stageObj = QUESTION_BANK[paper][gameIndex];
+            initRun({
+                mode: paper,
+                isSingleGame: true,
+                stages: [stageObj],
+                questionsPerStage: Math.min(4, stageObj.questions.length)
+            });
+        }
+
+        function initRun({ mode, isSingleGame, stages, questionsPerStage }) {
+            clearInterval(gameState.timerInterval);
+            gameState = {
+                mode,
+                isSingleGame,
+                stages,
+                currentStageIdx: 0,
+                stageQuestions: [],
+                currentQIdx: 0,
+                score: 0,
+                streak: 0,
+                lives: 3,
+                totalAnswered: 0,
+                totalCorrect: 0,
+                missedTopics: new Set(),
+                timerInterval: null,
+                timeRemaining: 20,
+                maxTime: 20,
+                awaitingNext: false,
+                questionsPerStage,
+                bitArray: [0, 0, 0, 0, 0, 0, 0, 0],
+                selectedSqlTokens: []
+            };
+
+            prepareStage(0);
+            showScreen('screen-game');
+        }
+
+        function prepareStage(stageIdx) {
+            gameState.currentStageIdx = stageIdx;
+            const currentStage = gameState.stages[stageIdx];
+            gameState.stageQuestions = shuffleArray(currentStage.questions).slice(0, gameState.questionsPerStage);
+            gameState.currentQIdx = 0;
+            renderCurrentQuestion();
+        }
+
+        /* ============================================================================
+           5. HUD & TIMER MANAGEMENT
+           ============================================================================ */
+        function updateHUD() {
+            const currentStage = gameState.stages[gameState.currentStageIdx];
+            const stageText = gameState.isSingleGame
+                ? `PRACTICE // Q${gameState.currentQIdx + 1}/${gameState.stageQuestions.length}`
+                : `STAGE ${gameState.currentStageIdx + 1}/${gameState.stages.length}`;
+
+            document.getElementById('hud-stage-badge').textContent = stageText;
+            document.getElementById('hud-game-title').textContent = currentStage.title;
+
+            // Hearts
+            let hearts = '';
+            for (let i = 0; i < 3; i++) {
+                hearts += i < gameState.lives ? '❤️ ' : '<span class="opacity-25">🖤</span> ';
+            }
+            document.getElementById('hud-lives').innerHTML = hearts.trim();
+
+            // Multiplier
+            const mult = getMultiplier();
+            const streakBox = document.getElementById('hud-streak-box');
+            streakBox.textContent = `🔥 x${mult}`;
+            if (mult >= 3) {
+                streakBox.className = "px-2.5 py-1 rounded-lg bg-amber-500/20 border border-amber-400 font-mono-code text-xs sm:text-sm font-extrabold text-amber-300 animate-pulse";
+            } else {
+                streakBox.className = "px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-700 font-mono-code text-xs sm:text-sm font-extrabold text-amber-400";
+            }
+
+            // Score
+            document.getElementById('hud-score').textContent = gameState.score.toLocaleString();
+        }
+
+        function getMultiplier() {
+            if (gameState.streak >= 5) return 4;
+            if (gameState.streak >= 3) return 3;
+            if (gameState.streak >= 1) return 2;
+            return 1;
+        }
+
+        function startTimer(seconds) {
+            clearInterval(gameState.timerInterval);
+            gameState.maxTime = seconds;
+            gameState.timeRemaining = seconds;
+            updateTimerBar();
+
+            gameState.timerInterval = setInterval(() => {
+                if (gameState.awaitingNext) return;
+                gameState.timeRemaining -= 0.1;
+                if (gameState.timeRemaining <= 0) {
+                    gameState.timeRemaining = 0;
+                    updateTimerBar();
+                    clearInterval(gameState.timerInterval);
+                    handleTimeout();
+                } else {
+                    updateTimerBar();
+                }
+            }, 100);
+        }
+
+        function updateTimerBar() {
+            const pct = Math.max(0, (gameState.timeRemaining / gameState.maxTime) * 100);
+            const bar = document.getElementById('hud-timer-bar');
+            bar.style.width = `${pct}%`;
+
+            if (pct < 25) {
+                bar.className = "h-full bg-rose-500 transition-all duration-100 ease-linear";
+            } else if (pct < 55) {
+                bar.className = "h-full bg-amber-400 transition-all duration-100 ease-linear";
+            } else {
+                bar.className = "h-full bg-gradient-to-r from-emerald-400 via-cyan-400 to-blue-500 transition-all duration-100 ease-linear";
+            }
+        }
+
+        /* ============================================================================
+           6. RENDERING MINIGAMES
+           ============================================================================ */
+        function renderCurrentQuestion() {
+            gameState.awaitingNext = false;
+            document.getElementById('feedback-banner').classList.add('hidden');
+            updateHUD();
+
+            const stage = gameState.stages[gameState.currentStageIdx];
+            const q = gameState.stageQuestions[gameState.currentQIdx];
+            const arena = document.getElementById('game-arena');
+            arena.classList.remove('animate-shake');
+
+            startTimer(stage.timeLimit || 20);
+
+            if (q.type === 'binary-switches') {
+                renderBinarySwitches(arena, q);
+            } else if (q.type === 'logic-gate') {
+                renderLogicGateLab(arena, q);
+            } else if (q.type === 'sql-builder') {
+                renderSqlBuilder(arena, q);
+            } else {
+                renderMultipleChoice(arena, q);
+            }
+        }
+
+        // --- A. STANDARD MULTIPLE CHOICE / CODE TRACE RENDERER ---
+        function renderMultipleChoice(arena, q) {
+            const shuffledOptions = shuffleArray(q.options);
+            const codeBlock = q.code
+                ? `<pre class="bg-slate-950 border border-slate-800 rounded-2xl p-4 my-4 font-mono-code text-sm sm:text-base text-cyan-300 overflow-x-auto leading-relaxed shadow-inner">${escapeHTML(q.code)}</pre>`
+                : '';
+
+            arena.innerHTML = `
+                <div class="animate-pop">
+                    <div class="flex items-center justify-between gap-2 mb-3">
+                        <span class="px-3 py-1 rounded-full bg-slate-800 border border-slate-700 text-xs font-mono-code font-bold text-cyan-400">
+                            ${q.badge || 'OCR J277 CHALLENGE'}
+                        </span>
+                        <span class="text-xs font-mono-code text-slate-500">
+                            Question ${gameState.currentQIdx + 1} of ${gameState.stageQuestions.length}
+                        </span>
+                    </div>
+                    <h3 class="text-lg sm:text-2xl font-bold text-white leading-snug">
+                        ${escapeHTML(q.prompt)}
+                    </h3>
+                    ${codeBlock}
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-6">
+                    ${shuffledOptions.map((opt, idx) => `
+                        <button onclick="submitMCQ(this, '${escapeQuotes(opt)}', '${escapeQuotes(q.answer)}')"
+                            class="mcq-opt-btn text-left p-4 rounded-2xl bg-slate-800/90 hover:bg-slate-700/90 border-2 border-slate-700 hover:border-cyan-400 text-white font-semibold text-sm sm:text-base transition-all flex items-center gap-3 btn-arcade">
+                            <span class="w-8 h-8 rounded-xl bg-slate-950 border border-slate-700 flex items-center justify-center font-mono-code text-xs font-extrabold text-cyan-400 shrink-0">
+                                ${String.fromCharCode(65 + idx)}
+                            </span>
+                            <span>${escapeHTML(opt)}</span>
+                        </button>
+                    `).join('')}
+                </div>
+            `;
+        }
+
+        function submitMCQ(btnEl, chosen, correct) {
+            if (gameState.awaitingNext) return;
+            const isCorrect = chosen === correct;
+
+            // Highlight buttons
+            const allBtns = document.querySelectorAll('.mcq-opt-btn');
+            allBtns.forEach(b => {
+                b.disabled = true;
+                const text = b.querySelector('span:last-child').textContent;
+                if (text === correct) {
+                    b.classList.remove('bg-slate-800/90', 'border-slate-700');
+                    b.classList.add('bg-emerald-950', 'border-emerald-400', 'text-emerald-200');
+                } else if (b === btnEl && !isCorrect) {
+                    b.classList.remove('bg-slate-800/90', 'border-slate-700');
+                    b.classList.add('bg-rose-950', 'border-rose-500', 'text-rose-200');
+                } else {
+                    b.classList.add('opacity-50');
+                }
+            });
+
+            evaluateAnswer(isCorrect);
+        }
+
+        // --- B. INTERACTIVE BINARY & HEX SWITCHES RENDERER ---
+        function renderBinarySwitches(arena, q) {
+            gameState.bitArray = [0, 0, 0, 0, 0, 0, 0, 0];
+            const weights = [128, 64, 32, 16, 8, 4, 2, 1];
+
+            arena.innerHTML = `
+                <div class="animate-pop text-center">
+                    <span class="inline-block px-3 py-1 rounded-full bg-purple-950 border border-purple-700 text-xs font-mono-code font-bold text-purple-300 mb-3">
+                        8-BIT BINARY CONVERTER
+                    </span>
+                    <h3 class="text-lg sm:text-xl font-bold text-white mb-2">${escapeHTML(q.prompt)}</h3>
+                    <div class="inline-block px-6 py-2 rounded-2xl bg-slate-950 border-2 border-cyan-500/50 font-mono-code text-3xl sm:text-4xl font-extrabold text-cyan-400 my-2 shadow-lg">
+                        ${q.targetDenary}
+                    </div>
+                </div>
+
+                <!-- 8 Bit Switches -->
+                <div class="my-6">
+                    <div class="grid grid-cols-8 gap-1.5 sm:gap-2.5 max-w-2xl mx-auto">
+                        ${weights.map((w, i) => `
+                            <div class="flex flex-col items-center">
+                                <span class="text-[11px] sm:text-xs font-mono-code font-bold text-slate-400 mb-1.5">${w}</span>
+                                <button id="bit-btn-${i}" onclick="toggleBit(${i})"
+                                    class="bit-switch w-full aspect-square rounded-xl sm:rounded-2xl bg-slate-950 border-2 border-slate-700 hover:border-slate-500 font-mono-code text-xl sm:text-2xl font-extrabold text-slate-400 flex items-center justify-center">
+                                    0
+                                </button>
+                            </div>
+                        `).join('')}
+                    </div>
+
+                    <!-- Live Preview Bar -->
+                    <div class="mt-5 flex flex-wrap items-center justify-center gap-4 text-xs sm:text-sm font-mono-code bg-slate-950/90 border border-slate-800 rounded-xl py-2.5 px-4 max-w-md mx-auto">
+                        <div>Current Denary: <span id="live-denary" class="font-extrabold text-amber-400">0</span></div>
+                        <div class="text-slate-600">|</div>
+                        <div>Hex: <span id="live-hex" class="font-extrabold text-purple-400">00</span></div>
+                    </div>
+                </div>
+
+                <div class="text-center">
+                    <button id="btn-submit-bits" onclick="submitBinary(${q.targetDenary})"
+                        class="px-8 py-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm sm:text-base btn-arcade border-emerald-700 shadow-lg">
+                        ✓ LOCK IN BINARY
+                    </button>
+                </div>
+            `;
+        }
+
+        function toggleBit(index) {
+            if (gameState.awaitingNext) return;
+            sfx.toggle();
+            gameState.bitArray[index] = gameState.bitArray[index] === 0 ? 1 : 0;
+            const btn = document.getElementById(`bit-btn-${index}`);
+            btn.textContent = gameState.bitArray[index];
+            if (gameState.bitArray[index] === 1) {
+                btn.classList.add('active');
+            } else {
+                btn.classList.remove('active');
+            }
+
+            // Update live calculation
+            const weights = [128, 64, 32, 16, 8, 4, 2, 1];
+            const total = gameState.bitArray.reduce((sum, bit, idx) => sum + bit * weights[idx], 0);
+            document.getElementById('live-denary').textContent = total;
+            document.getElementById('live-hex').textContent = total.toString(16).toUpperCase().padStart(2, '0');
+        }
+
+        function submitBinary(target) {
+            if (gameState.awaitingNext) return;
+            document.getElementById('btn-submit-bits').disabled = true;
+            const weights = [128, 64, 32, 16, 8, 4, 2, 1];
+            const total = gameState.bitArray.reduce((sum, bit, idx) => sum + bit * weights[idx], 0);
+            evaluateAnswer(total === target);
+        }
+
+        // --- C. VISUAL LOGIC GATE CIRCUIT LAB RENDERER ---
+        function renderLogicGateLab(arena, q) {
+            const svgDiagram = getLogicGateSVG(q.gate, q.inA, q.inB);
+
+            arena.innerHTML = `
+                <div class="animate-pop text-center">
+                    <span class="inline-block px-3 py-1 rounded-full bg-cyan-950 border border-cyan-700 text-xs font-mono-code font-bold text-cyan-300 mb-3">
+                        BOOLEAN LOGIC CIRCUIT
+                    </span>
+                    <h3 class="text-lg sm:text-xl font-bold text-white mb-4">${escapeHTML(q.prompt)}</h3>
+                </div>
+
+                <!-- SVG Logic Circuit Diagram -->
+                <div class="bg-slate-950 border border-slate-800 rounded-2xl p-4 my-2 flex items-center justify-center">
+                    ${svgDiagram}
+                </div>
+
+                <!-- Output Q Choice Buttons -->
+                <div class="grid grid-cols-2 gap-4 max-w-md mx-auto w-full mt-5">
+                    <button onclick="submitLogicGate(0, ${q.answer})" class="logic-btn py-4 rounded-2xl bg-slate-800 hover:bg-rose-950/70 border-2 border-slate-700 hover:border-rose-400 font-mono-code text-2xl font-extrabold text-white btn-arcade">
+                        Q = 0 <span class="block text-xs font-sans font-normal text-slate-400">(FALSE)</span>
+                    </button>
+                    <button onclick="submitLogicGate(1, ${q.answer})" class="logic-btn py-4 rounded-2xl bg-slate-800 hover:bg-emerald-950/70 border-2 border-slate-700 hover:border-emerald-400 font-mono-code text-2xl font-extrabold text-white btn-arcade">
+                        Q = 1 <span class="block text-xs font-sans font-normal text-slate-400">(TRUE)</span>
+                    </button>
+                </div>
+            `;
+        }
+
+        function getLogicGateSVG(gate, a, b) {
+            const colorA = a === 1 ? '#10b981' : '#f43f5e';
+            const colorB = b === 1 ? '#10b981' : '#f43f5e';
+
+            if (gate === 'NOT') {
+                return `
+                <svg viewBox="0 0 320 120" class="w-full max-w-sm h-28">
+                    <line x1="40" y1="60" x2="110" y2="60" stroke="${colorA}" stroke-width="4"/>
+                    <text x="15" y="65" fill="${colorA}" font-family="JetBrains Mono" font-weight="bold" font-size="18">A=${a}</text>
+                    <polygon points="110,30 110,90 175,60" fill="#1e293b" stroke="#38bdf8" stroke-width="3"/>
+                    <circle cx="183" cy="60" r="7" fill="#1e293b" stroke="#38bdf8" stroke-width="3"/>
+                    <text x="120" y="65" fill="#94a3b8" font-family="JetBrains Mono" font-size="12" font-weight="bold">NOT</text>
+                    <line x1="190" y1="60" x2="265" y2="60" stroke="#94a3b8" stroke-width="4" stroke-dasharray="5,4"/>
+                    <text x="275" y="65" fill="#facc15" font-family="JetBrains Mono" font-weight="bold" font-size="18">Q=?</text>
+                </svg>`;
+            }
+
+            if (gate === 'AND') {
+                return `
+                <svg viewBox="0 0 340 140" class="w-full max-w-sm h-32">
+                    <line x1="45" y1="45" x2="115" y2="45" stroke="${colorA}" stroke-width="4"/>
+                    <text x="12" y="50" fill="${colorA}" font-family="JetBrains Mono" font-weight="bold" font-size="16">A=${a}</text>
+                    <line x1="45" y1="95" x2="115" y2="95" stroke="${colorB}" stroke-width="4"/>
+                    <text x="12" y="100" fill="${colorB}" font-family="JetBrains Mono" font-weight="bold" font-size="16">B=${b}</text>
+                    <path d="M115,30 L155,30 A40,40 0 0,1 155,110 L115,110 Z" fill="#1e293b" stroke="#38bdf8" stroke-width="3"/>
+                    <text x="130" y="75" fill="#94a3b8" font-family="JetBrains Mono" font-size="13" font-weight="bold">AND</text>
+                    <line x1="195" y1="70" x2="275" y2="70" stroke="#94a3b8" stroke-width="4" stroke-dasharray="5,4"/>
+                    <text x="285" y="76" fill="#facc15" font-family="JetBrains Mono" font-weight="bold" font-size="18">Q=?</text>
+                </svg>`;
+            }
+
+            if (gate === 'OR') {
+                return `
+                <svg viewBox="0 0 340 140" class="w-full max-w-sm h-32">
+                    <line x1="45" y1="45" x2="122" y2="45" stroke="${colorA}" stroke-width="4"/>
+                    <text x="12" y="50" fill="${colorA}" font-family="JetBrains Mono" font-weight="bold" font-size="16">A=${a}</text>
+                    <line x1="45" y1="95" x2="122" y2="95" stroke="${colorB}" stroke-width="4"/>
+                    <text x="12" y="100" fill="${colorB}" font-family="JetBrains Mono" font-weight="bold" font-size="16">B=${b}</text>
+                    <path d="M110,30 Q135,70 110,110 Q165,110 200,70 Q165,30 110,30 Z" fill="#1e293b" stroke="#a855f7" stroke-width="3"/>
+                    <text x="138" y="75" fill="#cbd5e1" font-family="JetBrains Mono" font-size="13" font-weight="bold">OR</text>
+                    <line x1="200" y1="70" x2="275" y2="70" stroke="#94a3b8" stroke-width="4" stroke-dasharray="5,4"/>
+                    <text x="285" y="76" fill="#facc15" font-family="JetBrains Mono" font-weight="bold" font-size="18">Q=?</text>
+                </svg>`;
+            }
+
+            // Combined 2-stage circuit (AND+NOT or OR+NOT)
+            const firstGateLabel = gate === 'NAND_COMBO' ? 'AND' : 'OR';
+            return `
+            <svg viewBox="0 0 420 140" class="w-full max-w-md h-32">
+                <line x1="40" y1="45" x2="105" y2="45" stroke="${colorA}" stroke-width="4"/>
+                <text x="8" y="50" fill="${colorA}" font-family="JetBrains Mono" font-weight="bold" font-size="16">A=${a}</text>
+                <line x1="40" y1="95" x2="105" y2="95" stroke="${colorB}" stroke-width="4"/>
+                <text x="8" y="100" fill="${colorB}" font-family="JetBrains Mono" font-weight="bold" font-size="16">B=${b}</text>
+                <rect x="105" y="32" width="75" height="76" rx="12" fill="#1e293b" stroke="#38bdf8" stroke-width="3"/>
+                <text x="126" y="75" fill="#e2e8f0" font-family="JetBrains Mono" font-size="14" font-weight="bold">${firstGateLabel}</text>
+                <line x1="180" y1="70" x2="230" y2="70" stroke="#94a3b8" stroke-width="4"/>
+                <polygon points="230,45 230,95 285,70" fill="#1e293b" stroke="#f43f5e" stroke-width="3"/>
+                <circle cx="292" cy="70" r="6" fill="#1e293b" stroke="#f43f5e" stroke-width="3"/>
+                <text x="236" y="74" fill="#cbd5e1" font-family="JetBrains Mono" font-size="11" font-weight="bold">NOT</text>
+                <line x1="298" y1="70" x2="355" y2="70" stroke="#94a3b8" stroke-width="4" stroke-dasharray="5,4"/>
+                <text x="365" y="76" fill="#facc15" font-family="JetBrains Mono" font-weight="bold" font-size="18">Q=?</text>
+            </svg>`;
+        }
+
+        function submitLogicGate(chosen, correct) {
+            if (gameState.awaitingNext) return;
+            document.querySelectorAll('.logic-btn').forEach(b => b.disabled = true);
+            evaluateAnswer(chosen === correct);
+        }
+
+        // --- D. INTERACTIVE SQL QUERY BUILDER RENDERER ---
+        function renderSqlBuilder(arena, q) {
+            gameState.selectedSqlTokens = [];
+            const pool = shuffleArray([...q.tokens, ...q.distractors]);
+
+            arena.innerHTML = `
+                <div class="animate-pop">
+                    <span class="inline-block px-3 py-1 rounded-full bg-amber-950 border border-amber-700 text-xs font-mono-code font-bold text-amber-300 mb-3">
+                        SQL QUERY CONSTRUCTOR
+                    </span>
+                    <h3 class="text-lg sm:text-xl font-bold text-white mb-4">${escapeHTML(q.prompt)}</h3>
+
+                    <!-- Query Drop Zone -->
+                    <div id="sql-dropzone" class="min-h-[68px] bg-slate-950 border-2 border-dashed border-cyan-500/50 rounded-2xl p-3 flex flex-wrap items-center gap-2 font-mono-code text-sm">
+                        <span class="text-slate-500 italic text-xs">Click SQL blocks below in the correct order...</span>
+                    </div>
+
+                    <!-- Token Bank -->
+                    <div id="sql-pool" class="flex flex-wrap gap-2.5 my-5">
+                        ${pool.map((tok, idx) => `
+                            <button id="sql-tok-${idx}" onclick="addSqlToken(${idx}, '${escapeQuotes(tok)}')"
+                                class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-cyan-950 border border-slate-600 hover:border-cyan-400 font-mono-code text-xs sm:text-sm font-bold text-cyan-300 transition btn-arcade">
+                                ${escapeHTML(tok)}
+                            </button>
+                        `).join('')}
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-between gap-3 pt-2">
+                    <button onclick="resetSqlBuilder()" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold">
+                        ↺ Clear Query
+                    </button>
+                    <button id="btn-submit-sql" onclick="submitSqlQuery()"
+                        class="px-6 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm btn-arcade border-emerald-700">
+                        ▶ RUN SQL QUERY
+                    </button>
+                </div>
+            `;
+        }
+
+        function addSqlToken(idx, token) {
+            if (gameState.awaitingNext) return;
+            sfx.toggle();
+            const btn = document.getElementById(`sql-tok-${idx}`);
+            btn.disabled = true;
+            btn.classList.add('opacity-30');
+            gameState.selectedSqlTokens.push({ idx, token });
+            renderSqlDropzone();
+        }
+
+        function resetSqlBuilder() {
+            if (gameState.awaitingNext) return;
+            sfx.click();
+            gameState.selectedSqlTokens.forEach(item => {
+                const btn = document.getElementById(`sql-tok-${item.idx}`);
+                if (btn) {
+                    btn.disabled = false;
+                    btn.classList.remove('opacity-30');
+                }
+            });
+            gameState.selectedSqlTokens = [];
+            renderSqlDropzone();
+        }
+
+        function renderSqlDropzone() {
+            const dz = document.getElementById('sql-dropzone');
+            if (gameState.selectedSqlTokens.length === 0) {
+                dz.innerHTML = `<span class="text-slate-500 italic text-xs">Click SQL blocks below in the correct order...</span>`;
+                return;
+            }
+            dz.innerHTML = gameState.selectedSqlTokens.map(item => `
+                <span class="px-3 py-1.5 rounded-lg bg-cyan-500/20 border border-cyan-400 text-cyan-200 font-bold">
+                    ${escapeHTML(item.token)}
+                </span>
+            `).join('');
+        }
+
+        function submitSqlQuery() {
+            if (gameState.awaitingNext) return;
+            const q = gameState.stageQuestions[gameState.currentQIdx];
+            const userQuery = gameState.selectedSqlTokens.map(x => x.token).join(' ');
+            const expectedQuery = q.tokens.join(' ');
+            document.getElementById('btn-submit-sql').disabled = true;
+            evaluateAnswer(userQuery === expectedQuery);
+        }
+
+        /* ============================================================================
+           7. ANSWER EVALUATION, FEEDBACK & PROGRESSION
+           ============================================================================ */
+        function handleTimeout() {
+            evaluateAnswer(false, true);
+        }
+
+        function evaluateAnswer(isCorrect, isTimeout = false) {
+            clearInterval(gameState.timerInterval);
+            gameState.awaitingNext = true;
+            gameState.totalAnswered++;
+
+            const currentStage = gameState.stages[gameState.currentStageIdx];
+            const q = gameState.stageQuestions[gameState.currentQIdx];
+            const banner = document.getElementById('feedback-banner');
+            const arena = document.getElementById('game-arena');
+
+            banner.classList.remove('hidden', 'bg-emerald-950/90', 'border-emerald-500', 'bg-rose-950/90', 'border-rose-500');
+
+            if (isCorrect) {
+                sfx.correct();
+                gameState.totalCorrect++;
+                gameState.streak++;
+                const mult = getMultiplier();
+                const speedBonus = Math.round(gameState.timeRemaining * 5);
+                const pointsEarned = (100 + speedBonus) * mult;
+                gameState.score += pointsEarned;
+
+                banner.classList.add('bg-emerald-950/90', 'border-emerald-500');
+                document.getElementById('fb-icon').textContent = '✅';
+                document.getElementById('fb-title').textContent = `Spot On! +${pointsEarned} pts (x${mult} Streak)`;
+                document.getElementById('fb-title').className = 'font-extrabold text-base sm:text-lg text-emerald-300';
+            } else {
+                sfx.wrong();
+                gameState.streak = 0;
+                gameState.lives--;
+                gameState.missedTopics.add(currentStage.topicTag);
+                arena.classList.add('animate-shake');
+
+                banner.classList.add('bg-rose-950/90', 'border-rose-500');
+                document.getElementById('fb-icon').textContent = isTimeout ? '⏰' : '❌';
+                document.getElementById('fb-title').textContent = isTimeout
+                    ? 'Time Up! -1 Life'
+                    : `Not Quite! Correct: ${q.answer !== undefined ? q.answer : (q.targetDenary !== undefined ? q.targetDenary : q.tokens.join(' '))}`;
+                document.getElementById('fb-title').className = 'font-extrabold text-base sm:text-lg text-rose-300';
+            }
+
+            document.getElementById('fb-explanation').textContent = q.explanation;
+            updateHUD();
+
+            const nextBtn = document.getElementById('btn-next-q');
+            if (gameState.lives <= 0) {
+                nextBtn.textContent = 'View Exam Report ➔';
+            } else {
+                nextBtn.textContent = 'Next Question ➔';
+            }
+        }
+
+        function nextQuestion() {
+            sfx.click();
+            if (gameState.lives <= 0) {
+                finishRun(false);
+                return;
+            }
+
+            gameState.currentQIdx++;
+            if (gameState.currentQIdx < gameState.stageQuestions.length) {
+                renderCurrentQuestion();
+            } else {
+                // Move to next stage or finish
+                gameState.currentStageIdx++;
+                if (gameState.currentStageIdx < gameState.stages.length) {
+                    prepareStage(gameState.currentStageIdx);
+                } else {
+                    finishRun(true);
+                }
+            }
+        }
+
+        /* ============================================================================
+           8. END OF RUN SUMMARY & DIAGNOSTICS
+           ============================================================================ */
+        function finishRun(completedAll) {
+            clearInterval(gameState.timerInterval);
+            sfx.win();
+
+            // Bonus points for remaining lives if completed
+            if (completedAll && gameState.lives > 0) {
+                gameState.score += gameState.lives * 150;
+            }
+
+            const isNewHigh = saveHighScore(gameState.mode, gameState.score);
+            const accuracy = gameState.totalAnswered > 0
+                ? Math.round((gameState.totalCorrect / gameState.totalAnswered) * 100)
+                : 0;
+
+            // Calculate estimated GCSE 9-1 grade indicator
+            let grade = '4';
+            if (accuracy >= 90) grade = '9';
+            else if (accuracy >= 80) grade = '8';
+            else if (accuracy >= 70) grade = '7';
+            else if (accuracy >= 60) grade = '6';
+            else if (accuracy >= 50) grade = '5';
+
+            // Populate Summary Screen
+            const badge = document.getElementById('sum-badge');
+            if (isNewHigh && gameState.score > 0) {
+                badge.classList.remove('hidden');
+                badge.textContent = '🏆 NEW PERSONAL HIGH SCORE!';
+            } else {
+                badge.classList.add('hidden');
+            }
+
+            document.getElementById('sum-heading').textContent = completedAll
+                ? 'Exam Run Complete!'
+                : 'Out of Lives — System Reboot!';
+
+            const modeLabels = {
+                p1: 'Paper 1: Computer Systems (J277/01)',
+                p2: 'Paper 2: Computational Thinking & Programming (J277/02)',
+                mixed: 'Synoptic Mixed Blitz (Paper 1 + Paper 2)'
+            };
+            document.getElementById('sum-subtitle').textContent = modeLabels[gameState.mode] || 'OCR Revision Session';
+            document.getElementById('sum-score').textContent = gameState.score.toLocaleString();
+            document.getElementById('sum-accuracy').textContent = `${accuracy}%`;
+            document.getElementById('sum-grade').textContent = `Grade ${grade}`;
+
+            // Diagnostics
+            const diagEl = document.getElementById('sum-diagnostics');
+            if (gameState.missedTopics.size === 0) {
+                diagEl.innerHTML = `
+                    <div class="flex items-center gap-2 text-emerald-400 font-semibold">
+                        <span>🌟</span> Flawless performance! No weak topics detected in this run.
+                    </div>
+                `;
+            } else {
+                const topicsList = Array.from(gameState.missedTopics)
+                    .map(t => `<li class="flex items-center gap-2 text-amber-300"><span>⚠️</span> <span>Focus revision on: <strong>${escapeHTML(t)}</strong></span></li>`)
+                    .join('');
+                diagEl.innerHTML = `<ul class="space-y-1.5">${topicsList}</ul>`;
+            }
+
+            // Configure Replay Button
+            const replayBtn = document.getElementById('btn-replay');
+            replayBtn.onclick = () => {
+                if (gameState.isSingleGame) {
+                    initRun({
+                        mode: gameState.mode,
+                        isSingleGame: true,
+                        stages: gameState.stages,
+                        questionsPerStage: gameState.questionsPerStage
+                    });
+                } else {
+                    startFullRun(gameState.mode);
+                }
+            };
+
+            showScreen('screen-summary');
+        }
+
+        /* ============================================================================
+           9. SECURITY & STRING UTILITIES
+           ============================================================================ */
+        function escapeHTML(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function escapeQuotes(str) {
+            return String(str).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+        }
+
+        // Initialize High Scores on page load
+        window.onload = function () {
+            loadHighScores();
+        };
+    </script>
+</body>
+</html>
