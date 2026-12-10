@@ -1,0 +1,2087 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GCSE D&T: Resistant Materials — 50-Question Mock Exam</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Custom subtle scrollbars and smooth transitions */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+    .card-fade {
+      animation: fadeSlideIn 0.22s ease-out;
+    }
+    @keyframes fadeSlideIn {
+      from {
+        opacity: 0;
+        transform: translateY(6px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-900 font-sans min-h-screen flex flex-col antialiased selection:bg-indigo-100 selection:text-indigo-900">
+
+  <!-- Top Exam Header Bar -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 shadow-xs">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <!-- Brand / Title -->
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-extrabold text-sm shadow-xs shrink-0">
+          D&amp;T
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-sm sm:text-base font-bold text-slate-900 leading-tight">GCSE Resistant Materials Mock Exam</h1>
+            <span class="hidden md:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">
+              50 Questions
+            </span>
+          </div>
+          <p class="text-xs text-slate-500">17 Core Topics • 1–2 Mark MCQs &amp; 2–6 Mark Written Responses</p>
+        </div>
+      </div>
+
+      <!-- Live Metrics & Controls -->
+      <div class="flex items-center gap-2 sm:gap-3 flex-wrap">
+        <!-- Live Score Pill -->
+        <div class="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5">
+          <span class="text-xs font-medium text-slate-500">Score:</span>
+          <span id="header-score" class="text-xs sm:text-sm font-bold text-indigo-600 font-mono">0 / 0</span>
+        </div>
+
+        <!-- Optional Timer -->
+        <button id="timer-toggle-btn" type="button" title="Toggle Exam Countdown Timer (90 mins)"
+          class="flex items-center gap-1.5 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl px-3 py-1.5 text-xs font-medium text-slate-700 transition">
+          <svg class="w-3.5 h-3.5 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="9"></circle>
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 7v5l3 2"></path>
+          </svg>
+          <span id="timer-display" class="font-mono">90:00</span>
+        </button>
+
+        <!-- Question Navigator Drawer Toggle -->
+        <button id="nav-drawer-btn" type="button"
+          class="flex items-center gap-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl px-3 py-1.5 text-xs font-semibold transition shadow-xs">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+            <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+            <rect x="3" y="14" width="7" height="7" rx="1"></rect>
+            <rect x="14" y="14" width="7" height="7" rx="1"></rect>
+          </svg>
+          <span>Questions</span>
+          <span id="answered-count-badge" class="bg-white/20 text-white px-1.5 py-0.2 rounded-md text-[11px] font-mono">0/50</span>
+        </button>
+
+        <!-- Finish Exam Button -->
+        <button id="finish-exam-btn" type="button"
+          class="bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl px-3 py-1.5 text-xs font-semibold transition shadow-xs">
+          Finish &amp; Grade
+        </button>
+      </div>
+    </div>
+
+    <!-- Overall Progress Bar -->
+    <div class="w-full h-1 bg-slate-100">
+      <div id="overall-progress-bar" class="h-full bg-indigo-600 transition-all duration-300" style="width: 2%;"></div>
+    </div>
+  </header>
+
+  <!-- Collapsible Question Navigator & Filter Drawer -->
+  <section id="navigator-drawer" class="hidden bg-white border-b border-slate-200 shadow-md">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 py-4 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2">
+          <label for="topic-filter" class="text-xs font-semibold text-slate-600">Topic:</label>
+          <select id="topic-filter" class="text-xs bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="ALL">All 17 Topics (50 Qs)</option>
+          </select>
+
+          <label for="type-filter" class="text-xs font-semibold text-slate-600 ml-1">Mark Tier:</label>
+          <select id="type-filter" class="text-xs bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="ALL">All Questions (1–6 Marks)</option>
+            <option value="MCQ">1–2 Mark MCQs</option>
+            <option value="SHORT">2–3 Mark Short / Calc</option>
+            <option value="EXTENDED">4–6 Mark Extended Writing</option>
+          </select>
+        </div>
+
+        <div class="flex items-center gap-3 text-[11px] text-slate-500">
+          <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-xs bg-emerald-500 inline-block"></span> Marked / Full</span>
+          <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-xs bg-amber-400 inline-block"></span> Partial / Draft</span>
+          <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-xs bg-slate-200 inline-block"></span> Unanswered</span>
+          <button id="reset-exam-btn" type="button" class="text-rose-600 hover:text-rose-700 font-semibold underline ml-2">
+            Reset All
+          </button>
+        </div>
+      </div>
+
+      <!-- 50 Question Pills Grid -->
+      <div id="question-grid" class="grid grid-cols-10 sm:grid-cols-15 md:grid-cols-25 gap-1.5">
+        <!-- Populated by JS -->
+      </div>
+    </div>
+  </section>
+
+  <!-- Main Workspace Container -->
+  <main class="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 flex flex-col justify-between">
+
+    <!-- Single Question Exam Card -->
+    <div id="exam-card-view" class="space-y-5">
+      <!-- Top Card Breadcrumb & Filter Status -->
+      <div class="flex items-center justify-between text-xs text-slate-500 px-1">
+        <div class="flex items-center gap-2">
+          <span id="q-counter-label" class="font-bold text-slate-800 text-sm">Question 1 of 50</span>
+          <span id="filter-status-pill" class="hidden px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-medium">Filtered View</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <span id="q-format-label" class="font-medium text-slate-500">Multiple Choice</span>
+          <span>•</span>
+          <span id="q-marks-badge" class="px-2.5 py-0.5 rounded-full bg-indigo-600 text-white font-bold text-xs shadow-2xs">
+            [2 marks]
+          </span>
+        </div>
+      </div>
+
+      <!-- Main Question Card -->
+      <article id="question-card" class="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden card-fade">
+        <!-- Topic Strip -->
+        <div class="bg-slate-50/90 border-b border-slate-200/80 px-5 sm:px-7 py-3 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-indigo-500"></span>
+            <span id="q-topic-label" class="text-xs font-bold uppercase tracking-wider text-indigo-700">Percentages</span>
+          </div>
+          <span id="q-command-badge" class="text-[11px] font-semibold text-slate-500 bg-white border border-slate-200 px-2.5 py-0.5 rounded-lg">
+            Calculation
+          </span>
+        </div>
+
+        <!-- Question Body -->
+        <div class="p-5 sm:p-7 space-y-6">
+          <!-- Question Stem -->
+          <div class="space-y-3">
+            <div id="q-context-box" class="hidden text-xs sm:text-sm bg-slate-50 border-l-4 border-indigo-500 text-slate-700 p-3.5 rounded-r-xl leading-relaxed"></div>
+            <h2 id="q-stem" class="text-base sm:text-lg font-semibold text-slate-900 leading-relaxed"></h2>
+          </div>
+
+          <!-- Optional Technical Diagram Container -->
+          <div id="q-diagram-container" class="hidden bg-slate-50 border border-slate-200 rounded-xl p-4 flex flex-col items-center justify-center">
+            <!-- Inline SVG injected here -->
+          </div>
+
+          <!-- Answer Input Zone (Dynamically switches between MCQ and Text Input) -->
+          <div id="answer-input-zone" class="space-y-3">
+            <!-- MCQ Options or Textarea injected here -->
+          </div>
+
+          <!-- Action Row: Check / Reveal Mark Scheme -->
+          <div class="pt-2 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100">
+            <button id="check-reveal-btn" type="button"
+              class="inline-flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white font-semibold text-sm px-5 py-2.5 rounded-xl shadow-xs transition cursor-pointer">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+              </svg>
+              <span id="check-reveal-text">Check Answer</span>
+            </button>
+
+            <div id="self-mark-status-pill" class="text-xs font-semibold text-slate-500">
+              Not yet marked
+            </div>
+          </div>
+        </div>
+
+        <!-- Expandable Mark Scheme & Model Answer Panel -->
+        <div id="mark-scheme-panel" class="hidden bg-slate-50 border-t border-slate-200 p-5 sm:p-7 space-y-5">
+          <!-- Auto-feedback banner for MCQs OR Self-Award Mark Bar for Written Questions -->
+          <div id="grading-box" class="rounded-xl p-4 border">
+            <!-- Populated dynamically -->
+          </div>
+
+          <!-- Official Mark Scheme Breakdown -->
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
+                <svg class="w-4 h-4 text-indigo-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path>
+                </svg>
+                Official Examiner Mark Scheme &amp; Guidance
+              </h3>
+              <span id="ms-max-marks" class="text-xs font-mono font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-md border border-indigo-200"></span>
+            </div>
+
+            <div id="ms-breakdown" class="bg-white rounded-xl border border-slate-200 p-4 text-sm text-slate-700 space-y-2.5 leading-relaxed">
+              <!-- Mark points / Level descriptors -->
+            </div>
+          </div>
+
+          <!-- Exemplar Full-Mark Response (for written questions) -->
+          <div id="exemplar-box" class="hidden space-y-2">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-emerald-800 flex items-center gap-1.5">
+              <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path>
+              </svg>
+              Full-Mark Exemplar Student Response
+            </h4>
+            <div id="exemplar-text" class="bg-emerald-50/70 border border-emerald-200 rounded-xl p-4 text-sm text-slate-800 leading-relaxed"></div>
+          </div>
+
+          <!-- Examiner Tip / Common Pitfall -->
+          <div id="examiner-tip-box" class="bg-amber-50/80 border border-amber-200 rounded-xl p-3.5 text-xs text-amber-950 flex items-start gap-2.5">
+            <span class="font-bold uppercase tracking-wide text-amber-700 shrink-0 mt-0.5">Examiner Tip:</span>
+            <span id="examiner-tip-text" class="leading-relaxed"></span>
+          </div>
+        </div>
+      </article>
+
+      <!-- Bottom Navigation Controls -->
+      <div class="flex items-center justify-between gap-3 pt-1">
+        <button id="prev-btn" type="button"
+          class="inline-flex items-center gap-2 bg-white hover:bg-slate-50 disabled:opacity-40 disabled:pointer-events-none border border-slate-300 text-slate-700 font-semibold text-sm px-4 py-2.5 rounded-xl shadow-2xs transition cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"></path>
+          </svg>
+          <span>Previous</span>
+        </button>
+
+        <span class="hidden sm:inline text-xs text-slate-400">
+          Tip: Use <kbd class="px-1.5 py-0.5 bg-white border border-slate-200 rounded text-[11px] font-mono text-slate-600">←</kbd> and <kbd class="px-1.5 py-0.5 bg-white border border-slate-200 rounded text-[11px] font-mono text-slate-600">→</kbd> keys outside text boxes
+        </span>
+
+        <button id="next-btn" type="button"
+          class="inline-flex items-center gap-2 bg-slate-900 hover:bg-slate-800 disabled:opacity-40 disabled:pointer-events-none text-white font-semibold text-sm px-5 py-2.5 rounded-xl shadow-2xs transition cursor-pointer">
+          <span>Next Question</span>
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"></path>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Results & Grade Breakdown View (Hidden until Finish clicked) -->
+    <section id="results-view" class="hidden space-y-6 card-fade">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-8 space-y-6">
+        <div class="flex flex-wrap items-start justify-between gap-4 border-b border-slate-100 pb-6">
+          <div>
+            <span class="inline-block px-2.5 py-1 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 mb-2">
+              Mock Exam Performance Report
+            </span>
+            <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900">GCSE D&amp;T: Resistant Materials</h2>
+            <p class="text-sm text-slate-500 mt-1">Comprehensive 50-question diagnostic across all 17 specification areas.</p>
+          </div>
+          <button id="back-to-exam-btn" type="button"
+            class="bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-xl transition">
+            ← Return to Questions
+          </button>
+        </div>
+
+        <!-- Summary KPI Cards -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-4">
+            <div class="text-xs font-medium text-slate-500">Total Marks</div>
+            <div id="res-total-marks" class="text-xl sm:text-2xl font-extrabold text-slate-900 font-mono mt-1">0 / 150</div>
+          </div>
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-4">
+            <div class="text-xs font-medium text-slate-500">Percentage</div>
+            <div id="res-percentage" class="text-xl sm:text-2xl font-extrabold text-indigo-600 font-mono mt-1">0%</div>
+          </div>
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-4">
+            <div class="text-xs font-medium text-slate-500">Estimated GCSE Grade</div>
+            <div id="res-grade" class="text-xl sm:text-2xl font-extrabold text-emerald-600 mt-1">Grade U</div>
+          </div>
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-4">
+            <div class="text-xs font-medium text-slate-500">Questions Attempted</div>
+            <div id="res-attempted" class="text-xl sm:text-2xl font-extrabold text-slate-900 font-mono mt-1">0 / 50</div>
+          </div>
+        </div>
+
+        <!-- Topic-by-Topic Breakdown -->
+        <div class="space-y-3">
+          <h3 class="text-sm font-bold text-slate-800 uppercase tracking-wider">Topic-by-Topic Diagnostic Breakdown</h3>
+          <div id="topic-breakdown-list" class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Custom Reset Confirmation Modal (No browser confirm()) -->
+  <div id="reset-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 max-w-md w-full p-6 shadow-xl space-y-4">
+      <h3 class="text-lg font-bold text-slate-900">Reset All Exam Progress?</h3>
+      <p class="text-sm text-slate-600 leading-relaxed">
+        This will clear all 50 answers, written responses, self-awarded marks, and reset the countdown timer. This action cannot be undone.
+      </p>
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <button id="cancel-reset-btn" type="button" class="px-4 py-2 rounded-xl border border-slate-300 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+          Cancel
+        </button>
+        <button id="confirm-reset-btn" type="button" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-sm font-semibold text-white">
+          Yes, Reset Exam
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * GCSE Design & Technology (Resistant Materials) 50-Question Mock Exam Bank
+     * Covers all 17 topics thoroughly across 1–2 mark MCQs, 2–3 mark short/calc questions,
+     * and 4–6 mark extended written response questions.
+     */
+    const QUESTIONS = [
+      // =========================================================================
+      // TOPIC 1: PERCENTAGES (3 Questions: 2-mark MCQ, 3-mark Calc, 4-mark Calc)
+      // =========================================================================
+      {
+        id: 1,
+        topic: "Percentages",
+        type: "MCQ",
+        command: "Calculate",
+        marks: 2,
+        context: "A school workshop orders 120 sheets of 12 mm birch plywood priced at £28.00 per sheet. The timber merchant applies a 15% trade discount to the order before adding 20% VAT.",
+        stem: "What is the final total cost of the plywood order including VAT?",
+        options: [
+          "£3,528.00",
+          "£3,360.00",
+          "£3,427.20",
+          "£4,032.00"
+        ],
+        correctIndex: 2,
+        markScheme: [
+          "1 mark: Gross cost = 120 × £28.00 = £3,360.00. After 15% discount: £3,360 × 0.85 = £2,856.00.",
+          "1 mark: Adding 20% VAT: £2,856.00 × 1.20 = £3,427.20."
+        ],
+        tip: "Never combine percentage discount and VAT into a single +5% change—VAT is always calculated on the discounted subtotal."
+      },
+      {
+        id: 2,
+        topic: "Percentages",
+        type: "SHORT",
+        command: "Calculate",
+        marks: 3,
+        context: "A batch manufacturer cuts 18 circular tabletops, each with an area of 0.42 m², from 4 standard sheets of veneered MDF. Each standard sheet measures 2.44 m × 1.22 m.",
+        stem: "Calculate the percentage of material wasted during this batch production run. Give your answer to 1 decimal place and show all working.",
+        placeholder: "Show your step-by-step working here (Total sheet area, total tabletop area, wastage %, final answer)...",
+        markScheme: [
+          "1 mark: Area of 1 standard sheet = 2.44 × 1.22 = 2.9768 m². Total area of 4 sheets = 4 × 2.9768 = 11.9072 m².",
+          "1 mark: Total area used by 18 tabletops = 18 × 0.42 = 7.56 m². Waste area = 11.9072 − 7.56 = 4.3472 m².",
+          "1 mark: Percentage waste = (4.3472 ÷ 11.9072) × 100 = 36.508...% → 36.5% (1 d.p.)."
+        ],
+        exemplar: "Area of 4 sheets = 4 × (2.44 × 1.22) = 11.9072 m².\nArea of 18 tabletops = 18 × 0.42 = 7.56 m².\nWasted area = 11.9072 − 7.56 = 4.3472 m².\nPercentage wastage = (4.3472 ÷ 11.9072) × 100 = 36.5% (to 1 d.p.).",
+        tip: "Always keep full unrounded decimals during intermediate steps and only round to 1 decimal place at the very end."
+      },
+      {
+        id: 3,
+        topic: "Percentages",
+        type: "EXTENDED",
+        command: "Analyse & Calculate",
+        marks: 4,
+        context: "A furniture company currently uses 14.5 kg of solid European oak per dining chair, but 22% of the timber is lost as offcuts and shavings during machining. By switching to CNC nesting and laminated components, the company reduces wastage to 8% while keeping the finished chair mass identical.",
+        stem: "Calculate the mass of raw timber saved per chair and the percentage reduction in raw timber purchased per chair. Show full working.",
+        placeholder: "Write your step-by-step calculations and clear final values...",
+        markScheme: [
+          "1 mark: Finished chair mass (78% of 14.5 kg) = 14.5 × 0.78 = 11.31 kg.",
+          "1 mark: New raw timber required when waste is 8% (so 11.31 kg = 92% of new raw mass): 11.31 ÷ 0.92 = 12.2935 kg (accept 12.29 kg).",
+          "1 mark: Mass of raw timber saved per chair = 14.5 − 12.2935 = 2.2065 kg (accept 2.21 kg).",
+          "1 mark: Percentage reduction in raw timber purchased = (2.2065 ÷ 14.5) × 100 = 15.2%."
+        ],
+        exemplar: "1. Finished mass of wood in the chair = 14.5 kg × (1 − 0.22) = 11.31 kg.\n2. With 8% wastage, 11.31 kg represents 92% of the raw timber needed: 11.31 ÷ 0.92 = 12.293 kg.\n3. Timber saved per chair = 14.5 − 12.293 = 2.21 kg (to 2 d.p.).\n4. Percentage reduction in raw timber bought = (2.207 ÷ 14.5) × 100 = 15.2%.",
+        tip: "Watch out for reverse percentages! If 8% is wasted, the finished product is 92% of the raw input—divide by 0.92 rather than multiplying by 1.08."
+      },
+
+      // =========================================================================
+      // TOPIC 2: TECHNOLOGY PUSH / MARKET PULL (3 Questions: 1-mark MCQ, 3-mark Short, 6-mark Extended)
+      // =========================================================================
+      {
+        id: 4,
+        topic: "Technology Push / Market Pull",
+        type: "MCQ",
+        command: "Identify",
+        marks: 1,
+        stem: "Which of the following is the best example of 'technology push' in product development?",
+        options: [
+          "Designing wider grip handles on kitchen utensils after arthritis charities campaign for inclusive tools",
+          "Developing a commercial wearable fitness ring after materials scientists invent a miniature flexible solid-state battery",
+          "Adding USB-C charging ports to a desk lamp because customer surveys requested phone charging",
+          "Creating refillable bamboo deodorant cases due to consumer pressure to reduce single-use plastics"
+        ],
+        correctIndex: 1,
+        markScheme: [
+          "1 mark: B — Technology push occurs when new scientific research, materials, or manufacturing processes are invented first and then applied to create new commercial products."
+        ],
+        tip: "Technology push starts in the R&D lab; market pull starts with consumer demand, social trends, or user feedback."
+      },
+      {
+        id: 5,
+        topic: "Technology Push / Market Pull",
+        type: "SHORT",
+        command: "Explain",
+        marks: 3,
+        stem: "Explain how 'market pull' has influenced the design and material selection of modern cordless power drills.",
+        placeholder: "State a clear consumer demand (market pull) and explain two resulting design or material changes...",
+        markScheme: [
+          "1 mark: Identifies a genuine consumer/tradesperson demand (e.g., demand for lighter, longer-lasting, fatigue-reducing tools on site without trailing cables).",
+          "1 mark: Links demand to ergonomic/material change (e.g., over-moulded TPE rubberised grips for comfort/vibration damping, or glass-filled nylon casings for high impact resistance at low weight).",
+          "1 mark: Links demand to performance/usability feature (e.g., quick-release lithium-ion battery packs or integrated LED work lights for dark spaces)."
+        ],
+        exemplar: "Tradespeople and DIY users demanded lighter, more comfortable cordless drills capable of all-day use without hand fatigue (1). In response, manufacturers replaced heavy cast-metal housings with glass-fibre reinforced nylon bodies (1) and added thermoplastic elastomer (TPE) soft-touch over-moulded grips to absorb vibration and improve control (1).",
+        tip: "Always name the specific user need first, then explain how the designer responded."
+      },
+      {
+        id: 6,
+        topic: "Technology Push / Market Pull",
+        type: "EXTENDED",
+        command: "Evaluate",
+        marks: 6,
+        context: "Modern high-performance prosthetic limbs use carbon fibre reinforced polymer (CFRP) blades, microprocessor-controlled hydraulic knees, and 3D-printed custom sockets.",
+        stem: "Evaluate how both technology push and market pull have driven the evolution of modern prosthetic limbs.",
+        placeholder: "Write a balanced evaluation covering technology push (R&D, aerospace composites, sensors/3D printing), market pull (athlete/user expectations, comfort, aesthetics), and a justified conclusion...",
+        markScheme: [
+          "Level 3 (5–6 marks): Thorough, balanced evaluation analysing both technology push and market pull with specific material/manufacturing examples and a reasoned concluding judgement.",
+          "Level 2 (3–4 marks): Clear explanation of both technology push and market pull with relevant examples, though evaluation/conclusion may be limited.",
+          "Level 1 (1–2 marks): Basic descriptive points about prosthetics or definitions of push/pull with little application.",
+          "Indicative Content: Tech push — aerospace CFRP energy-return blades, microprocessors/sensors detecting gait, SLS/FDM 3D scanning & printing. Market pull — Paralympic athletes demanding running performance, users wanting lightweight, breathable, customizable aesthetics rather than heavy wood/leather limbs."
+        ],
+        exemplar: "Modern prosthetic limbs demonstrate a powerful interaction between technology push and market pull.\n\nTechnology push has provided the core breakthroughs: carbon fibre reinforced polymer (CFRP), originally developed for aerospace, enables J-shaped running blades that store and return kinetic energy with high strength-to-weight ratio. Similarly, advances in miniature microprocessors, accelerometers, and 3D scanning/additive manufacturing allow sockets to be custom-printed to match residual limb contours accurately.\n\nConversely, market pull has shaped usability and social acceptance. Amputees and Paralympic athletes demanded prosthetics that went beyond basic walking, pushing designers to create waterproof, lightweight, and visually expressive limbs rather than bulky, heavy wooden or metal devices designed purely to hide disability.\n\nOverall, technology push created the functional possibilities through advanced polymers and electronics, while market pull ensured those innovations were refined around human comfort, performance, and personal identity.",
+        tip: "For 6-mark 'Evaluate' questions, aim for two well-developed paragraphs (one for each side) plus a clear concluding sentence weighing both factors."
+      },
+
+      // =========================================================================
+      // TOPIC 3: COMPOSITE MATERIALS (3 Questions: 1-mark MCQ, 2-mark MCQ, 6-mark Extended)
+      // =========================================================================
+      {
+        id: 7,
+        topic: "Composite materials",
+        type: "MCQ",
+        command: "Define",
+        marks: 1,
+        stem: "Which statement accurately describes the structure of a composite material?",
+        options: [
+          "Two or more metallic elements melted together to form a new solid solution with improved corrosion resistance",
+          "Two or more distinct materials combined together where each remains physically separate, producing superior combined properties",
+          "A single thermoplastic polymer heated and stretched to align its long-chain molecules in one direction",
+          "A natural timber log sliced into thin veneers and glued with parallel grain lines"
+        ],
+        correctIndex: 1,
+        markScheme: [
+          "1 mark: B — Composites consist of a reinforcement phase (e.g., glass or carbon fibres) embedded within a matrix/binder phase (e.g., polyester or epoxy resin) without dissolving into each other."
+        ],
+        tip: "Do not confuse composites with alloys: alloys melt metals together at an atomic/crystalline level, whereas composites keep distinct reinforcement and matrix phases."
+      },
+      {
+        id: 8,
+        topic: "Composite materials",
+        type: "MCQ",
+        command: "Apply",
+        marks: 2,
+        context: "A boat builder is manufacturing hulls for a fleet of 40 coastal rescue dinghies.",
+        stem: "Why is Glass Reinforced Plastic (GRP) chosen over mild steel for the boat hulls?",
+        options: [
+          "GRP is biodegradable in seawater and conducts electricity safely",
+          "GRP is waterproof, corrosion-resistant, lightweight, and can be moulded into complex hydrodynamic curves",
+          "GRP has a higher melting point than mild steel and can be easily arc-welded",
+          "GRP is cheaper per kilogram than mild steel and requires no surface finish"
+        ],
+        correctIndex: 1,
+        markScheme: [
+          "2 marks: B — GRP combines glass fibres (tensile strength) with polyester resin (waterproof, corrosion-free matrix) and is laid up in moulds for seamless hydrodynamic hulls."
+        ],
+        tip: "GRP (fibreglass) is ideal for batch-produced complex curved shells such as boat hulls, fairings, and water slides."
+      },
+      {
+        id: 9,
+        topic: "Composite materials",
+        type: "EXTENDED",
+        command: "Compare & Contrast",
+        marks: 6,
+        context: "A bicycle manufacturer produces an entry-level commuter frame from 6061 aluminium alloy and an elite racing frame from Carbon Fibre Reinforced Polymer (CFRP).",
+        stem: "Compare and contrast the use of aluminium alloy and CFRP for bicycle frames, referring to mechanical properties, manufacturing methods, cost, and end-of-life sustainability.",
+        placeholder: "Compare strength-to-weight, directional strength, forming/lay-up methods, unit cost, impact behaviour, and recyclability...",
+        markScheme: [
+          "Level 3 (5–6 marks): Detailed comparison across at least 3–4 criteria (properties, manufacturing, cost, sustainability) with accurate technical terminology.",
+          "Level 2 (3–4 marks): Sound comparison covering properties and manufacturing/cost, with minor omissions.",
+          "Level 1 (1–2 marks): Simple statements (e.g., 'carbon fibre is lighter and more expensive').",
+          "Indicative Content: Properties — CFRP has superior strength-to-weight and anisotropic fibre orientation (stiff where needed, compliant vertically), whereas aluminium is isotropic and dents rather than shattering on sharp impact. Manufacturing — Aluminium tubes are extruded, hydroformed, and TIG welded (automated/fast); CFRP requires labour-intensive hand lay-up of pre-preg sheets in moulds and autoclave curing. Cost/End-of-life — Aluminium is far cheaper and easily recycled; CFRP is expensive and thermoset epoxy matrices cannot be remelted."
+        ],
+        exemplar: "Aluminium alloy and CFRP offer distinct advantages depending on the target market.\n\nIn terms of mechanical properties, CFRP provides a superior strength-to-weight ratio and stiffness. Because carbon fibres can be laid directionally, engineers can make the bottom bracket rigid for power transfer while keeping seat stays compliant for comfort. Aluminium alloy is heavier and isotropic, though it deforms plastically (dents) under sharp impacts whereas CFRP can suffer brittle delamination.\n\nFor manufacturing and cost, aluminium frames are rapidly extruded, hydroformed, and robotically TIG-welded, keeping unit costs low for mass/batch production. Conversely, CFRP requires expensive tooling and skilled manual lay-up of carbon weave in an epoxy resin matrix, cured in an autoclave, resulting in high retail costs.\n\nFinally, regarding sustainability, aluminium is infinitely recyclable with relatively low energy compared to primary extraction, whereas thermoset CFRP cannot be remelted and is difficult to recycle at end-of-life.",
+        tip: "Mentioning 'directional stiffness' (lay-up orientation) and 'thermoset epoxy matrix recyclability' immediately elevates a CFRP answer into the top mark band."
+      },
+
+      // =========================================================================
+      // TOPIC 4: SMART MATERIALS (3 Questions: 1-mark MCQ, 3-mark Short, 4-mark Extended)
+      // =========================================================================
+      {
+        id: 10,
+        topic: "Smart Materials",
+        type: "MCQ",
+        command: "Identify",
+        marks: 1,
+        stem: "Which smart material changes its physical shape when heated above a specific transition temperature and returns to its original trained form?",
+        options: [
+          "Thermochromic pigment",
+          "Piezoelectric crystal",
+          "Shape Memory Alloy (Nitinol)",
+          "Photochromic glass"
+        ],
+        correctIndex: 2,
+        markScheme: [
+          "1 mark: C — Nitinol (nickel-titanium alloy) is a Shape Memory Alloy (SMA) that remembers a pre-set geometry when heated or electrically warmed."
+        ],
+        tip: "Watch the prefixes: 'thermo-' = heat, 'photo-' = light, 'piezo-' = mechanical stress/electricity, 'chromic' = colour change."
+      },
+      {
+        id: 11,
+        topic: "Smart Materials",
+        type: "SHORT",
+        command: "Explain",
+        marks: 3,
+        stem: "Explain how Polymorph is used by product designers during the iterative prototyping stage, stating two of its key working properties.",
+        placeholder: "State the activation temperature/form of Polymorph and explain two properties that make it useful for prototyping...",
+        markScheme: [
+          "1 mark: Polymorph is supplied as white thermoplastic granules that become soft, transparent, and mouldable when heated in water above ~62°C.",
+          "1 mark: Can be hand-moulded into ergonomic grips, custom brackets, or functional mechanical parts, hardening into a tough, nylon-like solid upon cooling.",
+          "1 mark: Fully reusable/re-heatable so designers can modify and iterate prototypes quickly without expensive moulds or wastage."
+        ],
+        exemplar: "Polymorph is supplied as small thermoplastic granules that soften and fuse into a clear, putty-like mass when placed in hot water above 62°C (1). Designers can hand-mould it directly around tools to test ergonomic handles or form functional joints, which set into a rigid, tough solid at room temperature (1). Because it can be reheated and reshaped repeatedly, it enables rapid, zero-waste prototyping (1).",
+        tip: "Remember the 62°C activation temperature for Polymorph—examiners love specific technical data."
+      },
+      {
+        id: 12,
+        topic: "Smart Materials",
+        type: "EXTENDED",
+        command: "Explain",
+        marks: 4,
+        stem: "Explain two different applications of smart materials in safety-critical products, naming the specific smart material and the external stimulus in each case.",
+        placeholder: "Application 1 (Material + Stimulus + Safety function) and Application 2 (Material + Stimulus + Safety function)...",
+        markScheme: [
+          "1 mark: Correctly names first smart material and its stimulus (e.g., thermochromic pigment responding to temperature change).",
+          "1 mark: Explains its safety-critical application (e.g., baby bath thermometers or forehead strips changing colour to warn of scalding water or fever).",
+          "1 mark: Correctly names second smart material and its stimulus (e.g., photochromic lenses responding to UV light, or piezoelectric sensors responding to mechanical pressure/impact).",
+          "1 mark: Explains its safety-critical application (e.g., welding visors/glasses darkening automatically under intense UV light to protect eyes, or piezoelectric airbag crash sensors generating a voltage signal on impact)."
+        ],
+        exemplar: "1. Thermochromic pigments respond to changes in temperature (stimulus). They are incorporated into polymer baby bath thermometers and hot-plate warning indicators; when water exceeds a safe temperature (~37°C), the pigment changes colour to alert carers and prevent scalding.\n\n2. Piezoelectric crystals generate an electrical voltage when subjected to sudden mechanical pressure or impact (stimulus). They are used in automotive crash sensors so that a collision instantaneously triggers an electrical signal to deploy airbags within milliseconds.",
+        tip: "Always explicitly state both the smart material AND the stimulus (e.g., heat, UV light, pressure) for full marks."
+      },
+
+      // =========================================================================
+      // TOPIC 5: PAPER (3 Questions: 1-mark MCQ, 2-mark MCQ, 4-mark Extended)
+      // =========================================================================
+      {
+        id: 13,
+        topic: "Paper",
+        type: "MCQ",
+        command: "Identify",
+        marks: 1,
+        stem: "At what weight (grammage) threshold is paper officially classified as 'board' in Design & Technology?",
+        options: [
+          "Above 80 gsm",
+          "Above 120 gsm",
+          "Above 200 gsm",
+          "Above 500 gsm"
+        ],
+        correctIndex: 2,
+        markScheme: [
+          "1 mark: C — Materials measured in grams per square metre (gsm) are classified as paper up to 200 gsm and as board above 200 gsm."
+        ],
+        tip: "Standard copier paper is 80 gsm; anything above 200 gsm is classed as board."
+      },
+      {
+        id: 14,
+        topic: "Paper",
+        type: "MCQ",
+        command: "Apply",
+        marks: 2,
+        context: "A luxury watch company is designing a rigid presentation box with crisp, high-resolution metallic foil printing and a smooth, non-absorbent surface.",
+        stem: "Which paper or board material is most suitable for the outer retail carton?",
+        options: [
+          "Sugar paper (90 gsm)",
+          "Solid white board (350 gsm)",
+          "Layout paper (50 gsm)",
+          "Corrugated cardboard (E-flute)"
+        ],
+        correctIndex: 1,
+        markScheme: [
+          "2 marks: B — Solid white board (bleached wood pulp, 200–500 gsm) has a bright, smooth, clay-coated surface ideal for high-quality lithography, embossing, and foil blocking."
+        ],
+        tip: "Solid white board is the standard answer for high-end retail packaging (perfume, electronics, luxury watches)."
+      },
+      {
+        id: 15,
+        topic: "Paper",
+        type: "EXTENDED",
+        command: "Explain",
+        marks: 4,
+        context: "Freshly pressed fruit juice is packaged in aseptic cartons made from duplex board laminated with polyethylene (LDPE) and aluminium foil.",
+        stem: "Explain why plain paperboard alone is unsuitable for liquid food packaging and how the composite laminated layers solve these problems.",
+        placeholder: "Explain why plain paperboard fails (porosity/moisture/oxygen) and how PE and foil layers solve this...",
+        markScheme: [
+          "1 mark: Plain paperboard is porous and hydrophilic—cellulose fibres absorb water, losing tensile strength and collapsing.",
+          "1 mark: Plain board allows oxygen and light through, causing juice to spoil/oxidise.",
+          "1 mark: Polyethylene (LDPE) inner/outer coatings create a waterproof barrier and allow heat-sealing of seams.",
+          "1 mark: Thin aluminium foil layer blocks oxygen, UV light, and bacteria, extending shelf life without refrigeration."
+        ],
+        exemplar: "Plain paperboard is unsuitable for juice cartons because its cellulose fibres are absorbent; contact with liquid weakens the hydrogen bonds between fibres, causing the carton to become soggy and leak. It is also permeable to oxygen and light, which degrade vitamins and spoil the juice.\n\nLaminating the printed board with low-density polyethylene (LDPE) provides a waterproof moisture barrier and allows the edges to be heat-sealed cleanly. An ultra-thin internal layer of aluminium foil acts as an oxygen and light barrier, keeping the juice sterile and fresh for months.",
+        tip: "Note that multi-layer cartons (like Tetra Pak) must be separated in specialist hydrapulping plants during recycling."
+      },
+
+      // =========================================================================
+      // TOPIC 6: ALLOYS (3 Questions: 1-mark MCQ, 3-mark Short, 5-mark Extended)
+      // =========================================================================
+      {
+        id: 16,
+        topic: "Alloys",
+        type: "MCQ",
+        command: "Identify",
+        marks: 1,
+        stem: "Which elements are combined to make the non-ferrous alloy brass?",
+        options: [
+          "Iron and carbon",
+          "Copper and zinc",
+          "Copper and tin",
+          "Aluminium and copper"
+        ],
+        correctIndex: 1,
+        markScheme: [
+          "1 mark: B — Brass is an alloy of copper and zinc (whereas bronze is copper and tin, and duralumin is aluminium and copper)."
+        ],
+        tip: "Remember: BraZZ = Copper + Zinc; BronZe = Copper + Tin (think 'Z' in Brass = Zinc)."
+      },
+      {
+        id: 17,
+        topic: "Alloys",
+        type: "SHORT",
+        command: "Explain",
+        marks: 3,
+        stem: "Explain, in terms of atomic structure, why alloying pure iron with small amounts of carbon produces steel that is significantly harder and stronger than pure iron.",
+        placeholder: "Refer to atomic layers, different atom sizes, and resistance to sliding/dislocation...",
+        markScheme: [
+          "1 mark: Pure iron consists of regular, uniform layers of identically sized atoms that can easily slide over one another when a force is applied (making it soft and malleable).",
+          "1 mark: Adding differently sized carbon atoms distorts/disrupts the regular crystal lattice structure.",
+          "1 mark: These irregular atoms lock the layers in place and prevent them from sliding easily, increasing hardness and tensile strength."
+        ],
+        exemplar: "In pure iron, atoms are all the same size and arranged in neat, regular layers that slide easily over each other under stress, making pure iron relatively soft (1). When carbon atoms of a different size are introduced, they distort the regular metallic lattice (1). This disrupts the planes and prevents atomic layers from sliding easily, significantly increasing hardness and yield strength (1).",
+        tip: "This atomic-layer explanation works for almost any GCSE question asking why alloys are harder than pure metals."
+      },
+      {
+        id: 18,
+        topic: "Alloys",
+        type: "EXTENDED",
+        command: "Justify",
+        marks: 5,
+        context: "A commercial kitchen manufacturer is selecting metals for heavy-duty preparation worktops and chef knife blades.",
+        stem: "Justify why austenitic stainless steel is chosen for the kitchen worktops, whereas high-carbon steel (or martensitic stainless steel) is chosen for the knife blades.",
+        placeholder: "Justify stainless steel for worktops (chromium oxide layer, hygiene, corrosion) and high-carbon steel for blades (carbon content, hardening/tempering, edge retention)...",
+        markScheme: [
+          "1 mark: Stainless steel contains chromium (approx. 18%) and nickel, forming a self-healing chromium oxide passive layer that prevents rusting in wet environments.",
+          "1 mark: Smooth, non-porous surface resists bacterial growth, acidic foods, and harsh cleaning chemicals for food hygiene.",
+          "1 mark: High-carbon steel contains 0.6%–1.4% carbon, giving significantly greater hardness than standard austenitic stainless steel.",
+          "1 mark: High-carbon steel can be heat-treated (hardened by quenching and tempered) so the cutting edge stays razor-sharp without rolling/blunting quickly.",
+          "1 mark: Explicit contrast noting why high-carbon steel would rust if used for wet worktops, while standard stainless steel would blunt too quickly as a blade."
+        ],
+        exemplar: "Austenitic stainless steel is ideal for commercial kitchen worktops because it is alloyed with chromium and nickel. The chromium reacts with oxygen to form an invisible, passive oxide layer that prevents rusting even when exposed to water, acidic foods, and strong sanitisers. Its hard, non-porous surface also resists scratching where bacteria could harbour.\n\nIn contrast, chef knife blades require high-carbon steel (0.6%–1.4% carbon). The higher carbon content allows the steel to be hardened and tempered via heat treatment, producing extreme hardness and wear resistance so the blade holds a razor-sharp cutting edge. Standard austenitic stainless steel cannot be hardened to the same degree and would blunt rapidly, whereas high-carbon steel would corrode if used for large wet worktops.",
+        tip: "Always mention chromium for corrosion resistance in stainless steel, and heat treatment (hardening/tempering) for high-carbon steel."
+      },
+
+      // =========================================================================
+      // TOPIC 7: SYNTHETIC TEXTILES (3 Questions: 1-mark MCQ, 2-mark MCQ, 4-mark Extended)
+      // =========================================================================
+      {
+        id: 19,
+        topic: "Synthetic textiles",
+        type: "MCQ",
+        command: "Identify",
+        marks: 1,
+        stem: "From which raw feedstock are synthetic polymers such as nylon, polyester, and acrylic primarily derived?",
+        options: [
+          "Cellulose extracted from fast-growing eucalyptus trees",
+          "Crude oil and natural gas (petrochemicals)",
+          "Protein fibres spun by silkworms and sheep",
+          "Bast fibres retted from flax and hemp stems"
+        ],
+        correctIndex: 1,
+        markScheme: [
+          "1 mark: B — Synthetic fibres are manufactured by polymerising monomers derived from finite petrochemicals (crude oil/coal/natural gas)."
+        ],
+        tip: "Note the distinction: viscose/rayon/Tencel are 'regenerated' cellulose fibres (plant-based), whereas nylon, polyester, and elastane are true petro-chemical 'synthetic' fibres."
+      },
+      {
+        id: 20,
+        topic: "Synthetic textiles",
+        type: "MCQ",
+        command: "Apply",
+        marks: 2,
+        context: "A rucksack manufacturer designs heavy-duty expedition backpacks that must withstand dragging across rough rock surfaces and heavy loads.",
+        stem: "Which synthetic textile is most suitable for the outer base panel of the rucksack?",
+        options: [
+          "100% Elastane (Lycra) knit",
+          "High-denier woven Nylon (Cordura)",
+          "Brushed Acrylic fleece",
+          "Unbleached Cotton calico"
+        ],
+        correctIndex: 1,
+        markScheme: [
+          "2 marks: B — Woven polyamide (nylon) has exceptional tensile strength, abrasion resistance, and toughness, especially when coated with PU for waterproofing."
+        ],
+        tip: "Nylon = abrasion resistance & high tensile strength (ropes, webbing, rucksacks); Polyester = crease resistance & UV stability; Elastane = stretch/recovery."
+      },
+      {
+        id: 21,
+        topic: "Synthetic textiles",
+        type: "EXTENDED",
+        command: "Explain",
+        marks: 4,
+        context: "Modern cycle shorts and compression base layers are woven from a blend of 82% Polyester and 18% Elastane (Lycra).",
+        stem: "Explain two functional benefits of blending polyester with elastane for high-intensity sportswear, and state one environmental drawback of this blended fabric.",
+        placeholder: "Benefit 1 (Polyester properties), Benefit 2 (Elastane properties), and Environmental drawback (recyclability / microplastics)...",
+        markScheme: [
+          "1 mark: Polyester is hydrophobic / wicks moisture away from skin and dries rapidly, preventing chilling and chafing.",
+          "1 mark: Polyester adds high durability, crease resistance, and colourfastness under repeated washing.",
+          "1 mark: Elastane provides high elasticity (stretching up to 500%) and shape recovery, allowing unrestricted movement and muscle compression without bagging.",
+          "1 mark: Environmental drawback — derived from non-renewable crude oil, sheds microplastic fibres during washing, or blended fibres cannot be easily separated for recycling."
+        ],
+        exemplar: "Blending polyester with elastane combines the strengths of both synthetic polymers. Polyester is hydrophobic, meaning it wicks sweat away from the skin to evaporate quickly while adding high tensile durability and resistance to shrinking. Elastane (Lycra) provides exceptional stretch and elastic recovery, enabling a close, aerodynamic fit that supports muscles without restricting pedalling motion.\n\nHowever, a major environmental drawback is that both polymers are derived from finite petrochemicals and release microplastic fibres into waterways during domestic washing; furthermore, intimately blended fabrics are very difficult to separate and recycle at end-of-life.",
+        tip: "Highlighting that blended fabrics (e.g., poly-cotton or polyester-elastane) hinder textile-to-textile recycling shows top-grade environmental awareness."
+      },
+
+      // =========================================================================
+      // TOPIC 8: CHARACTERISTICS (DISCRIMINATORS) OF WOOD (3 Questions: 1-mark MCQ, 3-mark Short, 5-mark Extended)
+      // =========================================================================
+      {
+        id: 22,
+        topic: "Characteristics (discriminators) of wood",
+        type: "MCQ",
+        command: "Identify",
+        marks: 1,
+        stem: "What is a 'knot' in a piece of natural timber, and how does it affect the wood's performance?",
+        options: [
+          "A fungal stain caused by damp storage that increases flexibility",
+          "The base of a branch embedded in the trunk, which creates localised weakness and makes planing difficult",
+          "A deliberate interlocking finger joint cut to lengthen short boards",
+          "The outer bark layer that protects the tree from insect attack"
+        ],
+        correctIndex: 1,
+        markScheme: [
+          "1 mark: B — Knots are dense circular areas where branches grew out of the trunk; grain distorts sharply around them, reducing tensile strength and causing plane blades to tear or chip."
+        ],
+        tip: "In softwoods like Scots pine, dead knots can also shrink and fall out completely, leaving holes."
+      },
+      {
+        id: 23,
+        topic: "Characteristics (discriminators) of wood",
+        type: "SHORT",
+        command: "Explain",
+        marks: 3,
+        stem: "Explain why freshly felled timber must be seasoned (kiln-dried or air-dried) to a moisture content of around 8%–12% before being used to make indoor furniture.",
+        placeholder: "Explain shrinkage, warping/splitting defects, and adhesive/finish adhesion...",
+        markScheme: [
+          "1 mark: Freshly felled ('green') timber has high moisture content (often >50%); as free and bound water evaporates, wood shrinks across the grain.",
+          "1 mark: Seasoning in controlled conditions prevents severe structural defects such as cupping, bowing, twisting, and splitting once placed in a centrally heated home.",
+          "1 mark: Dry timber is lighter, stronger, less prone to fungal rot, and allows PVA/urea-formaldehyde glues and varnishes to bond properly."
+        ],
+        exemplar: "Freshly felled timber contains a high percentage of water which evaporates when brought into a warm indoor environment, causing the timber to shrink across its grain (1). Controlled kiln seasoning reduces moisture content to ~8–12% beforehand, preventing warping, cupping, twisting, and splitting in service (1). Seasoned wood is also stiffer, resists fungal decay, and allows wood adhesives and surface finishes to penetrate and bond effectively (1).",
+        tip: "Mentioning specific warping defects (cupping, bowing, twisting) and central heating equilibrium demonstrates strong RM knowledge."
+      },
+      {
+        id: 24,
+        topic: "Characteristics (discriminators) of wood",
+        type: "EXTENDED",
+        command: "Compare & Justify",
+        marks: 5,
+        context: "A cabinetmaker is choosing between European Oak (hardwood) and Western Red Cedar (softwood) for two products: (A) a heavily used family dining table top, and (B) exterior garden cladding.",
+        stem: "Compare the physical and working characteristics of European Oak and Western Red Cedar to justify which timber is best suited to each application.",
+        placeholder: "Compare density, hardness, grain/figure, natural durability/oils, and workability for both products...",
+        markScheme: [
+          "1 mark: European Oak has high density and hardness, resisting dents, scratches, and heavy wear on a family dining table.",
+          "1 mark: Oak possesses an attractive, prominent open grain and warm golden-brown figure that takes oils/lacquers well for high-end indoor furniture.",
+          "1 mark: Western Red Cedar has low density and is softer/lighter, making it easy to lift, cut, and nail into place for cladding (though too soft for a dining table).",
+          "1 mark: Western Red Cedar contains natural preservative oils (thujaplicins) that make it naturally durable and resistant to rot, fungal decay, and insect attack outdoors without chemical treatment.",
+          "1 mark: Cedar has high dimensional stability (low shrinkage/movement in changing outdoor humidity), whereas oak is expensive and heavy for large exterior cladding."
+        ],
+        exemplar: "European Oak is best suited for the dining table top because it is a dense, hard, close-textured hardwood capable of withstanding daily impacts, hot dishes, and heavy wear without denting. Its distinctive medullary rays and attractive grain figure also provide high aesthetic value when finished with Danish oil or polyurethane lacquer.\n\nWestern Red Cedar is ideal for exterior cladding because, despite being a lightweight, low-density softwood, it contains natural aromatic oils that resist fungal rot, moisture, and insects outdoors without needing chemical preservatives. It is also dimensionally stable in fluctuating weather and easy to cut and fix on site, whereas using it on a dining table would result in rapid denting and scratching.",
+        tip: "Western Red Cedar is a classic exam exception: a softwood with high natural outdoor durability due to its natural oils."
+      },
+
+      // =========================================================================
+      // TOPIC 9: STOCK FORMS OF TIMBER (3 Questions: 1-mark MCQ, 2-mark MCQ, 3-mark Short)
+      // =========================================================================
+      {
+        id: 25,
+        topic: "Stock forms of timber",
+        type: "MCQ",
+        command: "Identify",
+        marks: 1,
+        stem: "What does the timber stock abbreviation 'PAR' (also written 'PSE') stand for?",
+        options: [
+          "Pressure-treated And Reinforced",
+          "Planed All Round (Planed Square Edge)",
+          "Plywood And Resin-bonded",
+          "Pre-Assembled Rail"
+        ],
+        correctIndex: 1,
+        markScheme: [
+          "1 mark: B — PAR stands for Planed All Round (PSE = Planed Square Edge), meaning all four faces have been machine-planed smooth and square."
+        ],
+        tip: "Note that planing removes ~2–3 mm per face, so nominal 50 × 25 mm rough-sawn timber finishes at roughly 44 × 20 mm PAR."
+      },
+      {
+        id: 26,
+        topic: "Stock forms of timber",
+        type: "MCQ",
+        command: "Identify",
+        marks: 2,
+        stem: "What are the standard full-sheet dimensions (length × width) of manufactured boards such as MDF and plywood supplied in the UK?",
+        options: [
+          "1800 mm × 900 mm",
+          "2440 mm × 1220 mm",
+          "3000 mm × 1500 mm",
+          "2000 mm × 1000 mm"
+        ],
+        correctIndex: 1,
+        markScheme: [
+          "2 marks: B — 2440 mm × 1220 mm (the metric equivalent of the traditional imperial 8 ft × 4 ft sheet)."
+        ],
+        tip: "2440 × 1220 mm appears repeatedly in GCSE D&T maths questions—memorise those exact numbers!"
+      },
+      {
+        id: 27,
+        topic: "Stock forms of timber",
+        type: "SHORT",
+        command: "Explain",
+        marks: 3,
+        stem: "Give three advantages to a batch furniture manufacturer of purchasing pre-machined timber mouldings and standard dowels rather than producing them from rough-sawn planks in-house.",
+        placeholder: "Explain 3 distinct advantages (time/labour, dimensional consistency, waste/tooling)...",
+        markScheme: [
+          "1 mark: Saves machining time and labour costs because specialist spindle moulders or dowel-rounding machines do not need to be set up.",
+          "1 mark: Guarantees consistent, accurate cross-sectional profiles and tolerances so components fit standard drill bits and jigs reliably.",
+          "1 mark: Reduces workshop wood-shaving waste and eliminates the capital cost of purchasing specialist cutter profiles."
+        ],
+        exemplar: "1. Reduced lead time and labour: Pre-machined mouldings and dowels arrive ready for cutting to length and assembly, eliminating time-consuming spindle moulding.\n2. High dimensional accuracy: Factory-extruded dowels have exact diameters (e.g., 8 mm or 10 mm) that match standard dowel drills and jigs consistently.\n3. Lower capital and waste costs: The workshop avoids buying expensive specialist router/spindle cutters and generates far less sawdust and planer shavings.",
+        tip: "Think about time, accuracy/consistency, and tooling/waste costs whenever asked about buying stock forms or standard components."
+      },
+
+      // =========================================================================
+      // TOPIC 10: ANTHROPOMETRICS (3 Questions: 1-mark MCQ, 3-mark Short, 6-mark Extended)
+      // =========================================================================
+      {
+        id: 28,
+        topic: "Anthropometrics",
+        type: "MCQ",
+        command: "Define",
+        marks: 1,
+        stem: "Why do product designers typically design products to accommodate the 5th to 95th percentile range of anthropometric data?",
+        options: [
+          "To ensure the product fits 100% of the human population without exception",
+          "To accommodate 90% of users while avoiding extreme outliers that would make the product overly bulky or costly",
+          "To focus exclusively on the top 5% tallest and bottom 5% shortest users",
+          "Because anthropometric data is only legally recorded for people between those percentiles"
+        ],
+        correctIndex: 1,
+        markScheme: [
+          "1 mark: B — Designing for the 5th to 95th percentile covers 90% of the target population; accommodating the extreme 0–5% and 95–100% outliers often compromises usability or inflates cost disproportionately."
+        ],
+        tip: "95 − 5 = 90% of the population! Make sure you say 90%, not 95%."
+      },
+      {
+        id: 29,
+        topic: "Anthropometrics",
+        type: "SHORT",
+        command: "Apply",
+        marks: 3,
+        context: "An engineer is designing a fixed-height safety guard around a pillar drill and an emergency stop button mounted on the front casing.",
+        stem: "State which specific anthropometric percentile (5th, 50th, or 95th) should be used for: (a) minimum gap spacing in a finger guard, and (b) maximum reach distance to the emergency stop button. Justify one of your choices.",
+        placeholder: "(a) Percentile for finger guard gap, (b) Percentile for reach distance, and justification...",
+        markScheme: [
+          "1 mark: (a) 5th percentile (smallest finger width/diameter).",
+          "1 mark: (b) 5th percentile (shortest arm reach).",
+          "1 mark: Valid justification — e.g., using the 5th percentile smallest finger ensures even users with the smallest hands cannot push fingers through the guard into moving parts (or using 5th percentile arm reach ensures shorter operators can still reach the stop button without overstretching)."
+        ],
+        exemplar: "(a) Finger guard gap: 5th percentile (1).\n(b) Emergency stop reach distance: 5th percentile (1).\nJustification: Using the 5th percentile for the guard aperture prevents users with the smallest fingers from reaching rotating machinery, while using the 5th percentile for arm reach guarantees that shorter operators can still hit the emergency stop rapidly without straining (1).",
+        tip: "Clearance (door height, legroom) = 95th percentile; Reach & Safety gaps = 5th percentile."
+      },
+      {
+        id: 30,
+        topic: "Anthropometrics",
+        type: "EXTENDED",
+        command: "Analyse & Apply",
+        marks: 6,
+        context: "A school furniture company is designing an adjustable ergonomic task chair for secondary school students aged 11 to 18.",
+        stem: "Analyse how anthropometric data and ergonomic principles should be applied to the design of this chair, referring to at least three specific body measurements and adjustability features.",
+        placeholder: "Analyse popliteal height (seat height), buttock-popliteal length (seat depth), lumbar/elbow height, materials/texture, and why adjustability is vital for ages 11–18...",
+        markScheme: [
+          "Level 3 (5–6 marks): Detailed analysis linking at least 3 specific anthropometric measurements (with percentile logic) to ergonomic chair features and adjustability across the wide 11–18 age range.",
+          "Level 2 (3–4 marks): Good explanation of 2–3 body measurements and ergonomic comfort, with some link to adjustability.",
+          "Level 1 (1–2 marks): General comments about making the chair comfortable or measuring students' heights.",
+          "Indicative Content: Popliteal height (floor to underside of knee) → pneumatic gas-lift seat height adjustment (5th percentile Year 7 to 95th percentile Year 13) so feet rest flat without thigh pressure; Buttock-popliteal length → seat pan depth and waterfall front edge so backrest supports lumbar spine without pressing behind knees; Hip breadth → 95th percentile seat width; Elbow/lumbar height → contoured backrest supporting natural S-curve of spine; Breathable mesh/textured polymer preventing slipping and heat build-up."
+        ],
+        exemplar: "Designing a task chair for students aged 11 to 18 requires accommodating massive growth variation, making adjustability essential rather than relying on a single fixed size.\n\nFirst, popliteal height (floor to back of the knee) determines seat height. A pneumatic gas-lift mechanism spanning from the 5th percentile 11-year-old to the 95th percentile 18-year-old ensures all students can rest their feet flat on the floor without cutting off blood circulation behind the thighs.\n\nSecond, buttock-popliteal length governs seat pan depth. Incorporating a sliding seat pan and a rounded 'waterfall' front edge allows shorter students to sit back against the lumbar support without the seat front digging into their calves. Seat width should be sized to the 95th percentile hip breadth for clearance.\n\nFinally, ergonomic backrest contouring supports the natural lumbar curve of the spine, while slightly textured, breathable polymer or mesh materials prevent slipping and reduce heat build-up during long lessons.",
+        tip: "Using exact anthropometric terms like 'popliteal height' (knee height) and 'waterfall front edge' guarantees top marks."
+      },
+
+      // =========================================================================
+      // TOPIC 11: DRAWING METHODS (3 Questions: 1-mark MCQ, 2-mark MCQ, 4-mark Extended)
+      // =========================================================================
+      {
+        id: 31,
+        topic: "Drawing methods",
+        type: "MCQ",
+        command: "Identify",
+        marks: 1,
+        stem: "At what angle from the horizontal baseline are the receding depth and width axes drawn in a standard isometric projection?",
+        options: [
+          "45° and 45°",
+          "30° and 30°",
+          "60° and 30°",
+          "90° and 45°"
+        ],
+        correctIndex: 1,
+        markScheme: [
+          "1 mark: B — In isometric drawing, vertical lines remain vertical (90°) and both horizontal axes recede at 30° to the horizontal baseline."
+        ],
+        tip: "Isometric = 30°/30° with true scale along all three axes; Oblique = flat front elevation with 45° receding lines (usually half-scale depth)."
+      },
+      {
+        id: 32,
+        topic: "Drawing methods",
+        type: "MCQ",
+        command: "Interpret",
+        marks: 2,
+        context: "Examine the third-angle orthographic projection symbol and layout shown below.",
+        diagram: `
+          <svg viewBox="0 0 380 120" class="w-full max-w-md h-auto">
+            <!-- Third-Angle Orthographic Symbol -->
+            <g stroke="#1e293b" stroke-width="2" fill="none">
+              <!-- Truncated Cone (Side View on Left) -->
+              <line x1="35" y1="42" x2="85" y2="28" />
+              <line x1="35" y1="78" x2="85" y2="92" />
+              <line x1="35" y1="42" x2="35" y2="78" />
+              <line x1="85" y1="28" x2="85" y2="92" />
+              <!-- Concentric Circles (End View on Right) -->
+              <circle cx="145" cy="60" r="32" />
+              <circle cx="145" cy="60" r="18" />
+              <!-- Centre lines -->
+              <g stroke="#6366f1" stroke-width="1.2" stroke-dasharray="6,3,2,3">
+                <line x1="22" y1="60" x2="188" y2="60" />
+                <line x1="145" y1="18" x2="145" y2="102" />
+              </g>
+            </g>
+            <!-- Divider -->
+            <line x1="210" y1="15" x2="210" y2="105" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="4,4"/>
+            <!-- Orthographic Layout Boxes -->
+            <g font-family="Inter, sans-serif" font-size="10" font-weight="600" text-anchor="middle">
+              <rect x="235" y="16" width="56" height="32" rx="3" fill="#eef2ff" stroke="#6366f1" stroke-width="1.5"/>
+              <text x="263" y="35" fill="#3730a3">PLAN VIEW</text>
+
+              <rect x="235" y="58" width="56" height="44" rx="3" fill="#f8fafc" stroke="#334155" stroke-width="1.5"/>
+              <text x="263" y="83" fill="#0f172a">FRONT</text>
+
+              <rect x="303" y="58" width="56" height="44" rx="3" fill="#f8fafc" stroke="#334155" stroke-width="1.5"/>
+              <text x="331" y="83" fill="#0f172a">END (R)</text>
+            </g>
+          </svg>
+        `,
+        stem: "In Third-Angle Orthographic Projection (BS 8888), where is the Plan view positioned relative to the Front Elevation, and what do hidden detail lines look like?",
+        options: [
+          "Plan view is placed directly below the Front Elevation; hidden detail is drawn as a solid thick line",
+          "Plan view is placed directly above the Front Elevation; hidden detail is drawn as a thin dashed line",
+          "Plan view is placed to the right of the Front Elevation; hidden detail is drawn as a chain-dotted line",
+          "Plan view is placed diagonally at 30°; hidden detail is omitted completely"
+        ],
+        correctIndex: 1,
+        markScheme: [
+          "2 marks: B — In Third-Angle projection, you 'view from the side you draw on': Plan (top) goes directly above Front, Right End goes to the right of Front, and hidden internal edges are shown with evenly spaced thin dashed lines."
+        ],
+        tip: "Chain-dotted lines (long-short-long) represent centre lines and axes of symmetry; short even dashes represent hidden edges."
+      },
+      {
+        id: 33,
+        topic: "Drawing methods",
+        type: "EXTENDED",
+        command: "Compare & Explain",
+        marks: 4,
+        stem: "Explain when a product designer would use an exploded isometric drawing rather than a two-point perspective rendering during product development and manufacture.",
+        placeholder: "Compare technical assembly/manufacturing utility of exploded isometric vs marketing/client presentation utility of two-point perspective...",
+        markScheme: [
+          "1 mark: Two-point perspective uses two vanishing points to mimic how the human eye perceives depth, creating realistic, dynamic visuals ideal for early concept presentation and client marketing.",
+          "1 mark: However, perspective distorts true lengths and angles, making it unusable for accurate dimensioning or manufacturing.",
+          "1 mark: Exploded isometric maintains constant 30° axes without foreshortening, showing how multiple components align along assembly axes.",
+          "1 mark: Exploded isometric is used in assembly instructions, flat-pack manuals, and parts lists (Bills of Materials) to show sequence of fit and standard fixings."
+        ],
+        exemplar: "A designer uses two-point perspective during early concept development and client pitches because lines converge toward two vanishing points, creating a natural, visually dramatic representation of how the product will look in real life. However, because perspective foreshortens dimensions, it cannot be used for accurate technical specification.\n\nIn contrast, an exploded isometric drawing is used during manufacturing and technical documentation. Because all axes remain parallel at 30° without distortion, components can be separated cleanly along their assembly axes to communicate the exact order of assembly, internal parts, and locations of standard fixings in user manuals.",
+        tip: "Always link drawing methods to their audience: perspective = client/marketing; orthographic/exploded = manufacturer/assembly."
+      },
+
+      // =========================================================================
+      // TOPIC 12: SCALES OF PRODUCTION (3 Questions: 1-mark MCQ, 3-mark Short, 6-mark Extended)
+      // =========================================================================
+      {
+        id: 34,
+        topic: "Scales of production",
+        type: "MCQ",
+        command: "Identify",
+        marks: 1,
+        stem: "Which scale of production is used to manufacture identical polymer drinks bottles, standard wood screws, and sheet float glass 24 hours a day, 7 days a week?",
+        options: [
+          "One-off (bespoke) production",
+          "Batch production",
+          "Continuous flow production",
+          "Craft workshop production"
+        ],
+        correctIndex: 2,
+        markScheme: [
+          "1 mark: C — Continuous production runs 24/7 with high automation and dedicated machinery to achieve extremely low unit costs for high-demand items."
+        ],
+        tip: "Remember the 4 scales in order of volume: One-off → Batch → Mass → Continuous."
+      },
+      {
+        id: 35,
+        topic: "Scales of production",
+        type: "SHORT",
+        command: "Explain",
+        marks: 3,
+        stem: "Explain how jigs, templates, and CNC routers improve efficiency and quality during batch production of 150 wooden children's chairs.",
+        placeholder: "Explain 3 distinct benefits (accuracy/interchangeability, speed/unskilled labour, reduced human error/waste)...",
+        markScheme: [
+          "1 mark: Drilling jigs and routing templates guide cutting tools identically on every piece, guaranteeing dimensional consistency and interchangeable parts across all 150 chairs.",
+          "1 mark: Eliminates repetitive measuring and marking out on every workpiece, dramatically reducing cycle time and allowing semi-skilled operators to work quickly.",
+          "1 mark: CNC nesting optimizes cutter paths across standard sheets, reducing human error, material scrap, and costly rework."
+        ],
+        exemplar: "During batch production of 150 chairs, drilling jigs ensure every dowel and screw hole is positioned identically so components are fully interchangeable during assembly (1). Templates and jigs also remove the need to manually measure and mark out each part, speeding up production and reducing reliance on highly skilled labour (1). Finally, CNC routing follows pre-programmed toolpaths with high repeatability, minimising human error and sheet wastage (1).",
+        tip: "The word 'interchangeable parts' is a gold-standard GCSE D&T phrase when discussing jigs and batch production."
+      },
+      {
+        id: 36,
+        topic: "Scales of production",
+        type: "EXTENDED",
+        command: "Evaluate",
+        marks: 6,
+        context: "A mid-sized furniture manufacturer is considering adopting Just-In-Time (JIT) manufacturing and Flexible Manufacturing Systems (FMS) to replace its traditional large-warehouse batch production model.",
+        stem: "Evaluate the advantages and risks of implementing Just-In-Time (JIT) manufacturing for this furniture company.",
+        placeholder: "Evaluate warehouse/cashflow savings, reduced dead stock, responsiveness vs supply chain vulnerability, transport frequency, and quality dependency...",
+        markScheme: [
+          "Level 3 (5–6 marks): Balanced evaluation covering both operational/financial advantages and supply-chain/logistical risks of JIT, ending with a justified recommendation.",
+          "Level 2 (3–4 marks): Clear explanation of advantages and at least one disadvantage of JIT, though depth or conclusion may be partial.",
+          "Level 1 (1–2 marks): Simple definition of JIT ('materials arrive when needed').",
+          "Indicative Content: Advantages — frees up capital tied in raw timber/board inventory, reduces warehouse floor space/heating/insurance costs, prevents stock obsolescence/damage, improves cash flow. Risks — zero buffer stock means any supplier delay, transport strike, or defective timber delivery halts the entire factory line; increased transport deliveries can raise carbon emissions; requires ultra-reliable suppliers and strict quality control."
+        ],
+        exemplar: "Just-In-Time (JIT) manufacturing delivers raw materials, boards, and knock-down fittings to the factory floor immediately before they are needed, rather than holding large buffer stocks.\n\nA major advantage for the furniture manufacturer is improved cash flow and reduced overhead costs. Large stacks of timber and MDF take up expensive warehouse space, require climate control to prevent warping, and tie up working capital. JIT also reduces the risk of dead stock if customer colour or finish trends change.\n\nHowever, JIT carries significant operational risks. Without buffer inventory, any delayed lorry, supplier shortage, or defective batch of boards will immediately halt the entire production line, leading to missed customer deadlines. Frequent smaller deliveries can also increase transport costs and carbon footprint.\n\nIn conclusion, JIT is highly beneficial if the company establishes long-term, reliable regional suppliers and robust digital stock-tracking, though retaining a small safety buffer of critical hardware is advisable.",
+        tip: "Always balance cash-flow/warehouse savings against 'line-stoppage vulnerability' when evaluating JIT."
+      },
+
+      // =========================================================================
+      // TOPIC 13: AREA OF A SHAPE (3 Questions: 2-mark MCQ, 3-mark Calc, 4-mark Calc)
+      // =========================================================================
+      {
+        id: 37,
+        topic: "Area of a shape",
+        type: "MCQ",
+        command: "Calculate",
+        marks: 2,
+        context: "A decorative acrylic wall plaque is shaped as a trapezium with parallel top and bottom edges of 180 mm and 260 mm, and a perpendicular height of 140 mm. A circular clock-mechanism hole of diameter 20 mm is drilled through the centre.",
+        diagram: `
+          <svg viewBox="0 0 340 155" class="w-full max-w-sm h-auto">
+            <!-- Trapezium -->
+            <polygon points="85,25 255,25 295,125 45,125" fill="#e0e7ff" stroke="#4338ca" stroke-width="2"/>
+            <!-- Circular Cutout -->
+            <circle cx="170" cy="75" r="14" fill="#ffffff" stroke="#4338ca" stroke-width="2"/>
+            <!-- Height dashed line -->
+            <line x1="85" y1="25" x2="85" y2="125" stroke="#dc2626" stroke-width="1.5" stroke-dasharray="4,3"/>
+            <polyline points="85,117 93,117 93,125" fill="none" stroke="#dc2626" stroke-width="1.2"/>
+            <!-- Labels -->
+            <g font-family="JetBrains Mono, monospace" font-size="11" font-weight="600" fill="#1e293b">
+              <text x="170" y="17" text-anchor="middle">a = 180 mm</text>
+              <text x="170" y="143" text-anchor="middle">b = 260 mm</text>
+              <text x="92" y="78" fill="#dc2626">h=140</text>
+              <text x="192" y="79" font-size="10" fill="#4338ca">Ø20 mm</text>
+            </g>
+          </svg>
+        `,
+        stem: "Using π ≈ 3.14, what is the remaining surface area of the front face of the acrylic plaque?",
+        options: [
+          "30,800 mm²",
+          "30,486 mm²",
+          "29,544 mm²",
+          "61,286 mm²"
+        ],
+        correctIndex: 1,
+        markScheme: [
+          "1 mark: Area of trapezium = ½(a + b) × h = ½(180 + 260) × 140 = 220 × 140 = 30,800 mm².",
+          "1 mark: Radius r = 20 ÷ 2 = 10 mm. Area of circle = 3.14 × 10² = 314 mm². Remaining area = 30,800 − 314 = 30,486 mm²."
+        ],
+        tip: "Watch out for diameter vs radius! Ø20 mm means radius = 10 mm, so πr² = 3.14 × 100 = 314 mm²."
+      },
+      {
+        id: 38,
+        topic: "Area of a shape",
+        type: "SHORT",
+        command: "Calculate",
+        marks: 3,
+        context: "A wooden skateboard ramp side panel consists of a rectangle measuring 1.2 m long by 0.6 m high joined seamlessly to a right-angled triangle with a base of 0.8 m and height of 0.6 m.",
+        stem: "Calculate the total surface area of BOTH sides (left and right panels) of the ramp in m², and determine how many 1-litre tins of wood primer are needed if 1 litre covers 0.9 m².",
+        placeholder: "Show working for 1 side area, both sides area, and number of whole tins required...",
+        markScheme: [
+          "1 mark: Area of one side = (1.2 × 0.6) + (½ × 0.8 × 0.6) = 0.72 + 0.24 = 0.96 m².",
+          "1 mark: Total area for both panels = 2 × 0.96 = 1.92 m².",
+          "1 mark: Tins required = 1.92 ÷ 0.9 = 2.133... → 3 whole tins must be purchased."
+        ],
+        exemplar: "Area of rectangle = 1.2 × 0.6 = 0.72 m².\nArea of triangle = 0.5 × 0.8 × 0.6 = 0.24 m².\nArea of 1 side panel = 0.72 + 0.24 = 0.96 m².\nArea of both panels = 0.96 × 2 = 1.92 m².\nTins of primer needed = 1.92 ÷ 0.9 = 2.13 tins → 3 full tins must be bought.",
+        tip: "In practical workshop maths questions, you can't buy 0.13 of a tin of paint—always round UP to the next whole tin!"
+      },
+      {
+        id: 39,
+        topic: "Area of a shape",
+        type: "EXTENDED",
+        command: "Calculate",
+        marks: 4,
+        context: "A brushed aluminium trophy plaque is shaped as a rectangle 200 mm wide by 150 mm tall, topped by a semicircle of diameter 200 mm along its upper edge. Two triangular ventilation slots (each base 30 mm, height 40 mm) are laser-cut out of the plate.",
+        stem: "Using π ≈ 3.14, calculate the net surface area of one face of the aluminium plaque in cm². Show all conversions and working clearly.",
+        placeholder: "Convert dimensions to cm (or convert mm² to cm² by dividing by 100) and show step-by-step area calculation...",
+        markScheme: [
+          "1 mark: Converts dimensions to cm (20 cm × 15 cm, semicircle radius 10 cm, triangles 3 cm × 4 cm) OR converts final mm² to cm² correctly (÷ 100).",
+          "1 mark: Rectangle area = 20 × 15 = 300 cm²; Semicircle area = ½ × 3.14 × 10² = 157 cm².",
+          "1 mark: Area of two triangles = 2 × (½ × 3 × 4) = 12 cm².",
+          "1 mark: Net surface area = 300 + 157 − 12 = 445 cm²."
+        ],
+        exemplar: "Converting measurements to centimetres (10 mm = 1 cm):\n- Rectangle area = 20 cm × 15 cm = 300 cm²\n- Semicircle area (radius = 10 cm) = 0.5 × 3.14 × 10² = 157 cm²\n- Gross area = 300 + 157 = 457 cm²\n- Area of two triangular cut-outs = 2 × (0.5 × 3 cm × 4 cm) = 12 cm²\n- Net surface area = 457 − 12 = 445 cm².",
+        tip: "Converting mm to cm BEFORE multiplying is much safer than converting mm² to cm² at the end (remember 1 cm² = 100 mm², not 10 mm²!)."
+      },
+
+      // =========================================================================
+      // TOPIC 14: STANDARD COMPONENTS (3 Questions: 1-mark MCQ, 2-mark MCQ, 4-mark Extended)
+      // =========================================================================
+      {
+        id: 40,
+        topic: "Standard components",
+        type: "MCQ",
+        command: "Identify",
+        marks: 1,
+        stem: "Why should a clearance hole be drilled in the top piece of timber and a smaller pilot hole drilled in the bottom piece when joining two pieces of hardwood with a countersunk wood screw?",
+        options: [
+          "So the screw thread bites into both pieces equally to pull them together",
+          "So the smooth shank passes freely through the top piece while the thread grips only the bottom piece, pulling the joint tight without splitting",
+          "To allow PVA glue to expand inside the thread",
+          "Because countersunk screws have left-handed threads"
+        ],
+        correctIndex: 1,
+        markScheme: [
+          "1 mark: B — If the thread grips both pieces, it holds them apart ('bridging'); a clearance hole in the top piece lets the screw head pull the two surfaces tightly together, while a pilot hole stops dense hardwood from splitting."
+        ],
+        tip: "Clearance hole = top piece (shank diameter); Pilot hole = bottom piece (core diameter); Countersink = flush screw head."
+      },
+      {
+        id: 41,
+        topic: "Standard components",
+        type: "MCQ",
+        command: "Apply",
+        marks: 2,
+        context: "A school go-kart chassis uses M8 steel hex bolts and nuts to secure a vibrating petrol engine mounting plate.",
+        stem: "Which combination of standard washers/nuts prevents the joint from loosening under continuous vibration and stops the bolt head digging into the metal plate?",
+        options: [
+          "A standard wing nut and a rubber grommet",
+          "A flat plain washer under the bolt head and a nyloc (nylon-insert) lock nut or split spring washer",
+          "A countersunk wood screw and a rawlplug",
+          "A pop rivet and a cup washer"
+        ],
+        correctIndex: 1,
+        markScheme: [
+          "2 marks: B — A plain flat washer distributes clamping load across a wider surface area, while a nyloc nut (or spring washer) resists vibration loosening."
+        ],
+        tip: "Nyloc nuts have a nylon collar that grips the bolt threads by friction so vibration cannot spin the nut loose."
+      },
+      {
+        id: 42,
+        topic: "Standard components",
+        type: "EXTENDED",
+        command: "Explain",
+        marks: 4,
+        stem: "Explain four advantages to a manufacturer of using bought-in standard components (such as concealed European kitchen hinges, M6 machine screws, and pop rivets) rather than manufacturing custom fasteners in-house.",
+        placeholder: "Explain 4 clear manufacturing/economic/quality advantages of standard components...",
+        markScheme: [
+          "1 mark: Economies of scale — specialist mass manufacturers produce standard fixings at a tiny fraction of the cost of custom in-house machining.",
+          "1 mark: Guaranteed quality & compliance — manufactured to strict ISO/BS standards with predictable shear/tensile strength and tolerances.",
+          "1 mark: Simplified maintenance & spare parts — end users or technicians can easily source replacements using standard tools (e.g., Pozidriv or hex keys).",
+          "1 mark: Faster assembly & reduced tooling — designers can use standard drill bits, taps, and automated feeders without designing bespoke tooling."
+        ],
+        exemplar: "1. Lower unit cost: Specialist suppliers mass-produce standard hinges and screws continuously, making them far cheaper than custom-machined parts.\n2. Consistent quality and tolerances: Standard components conform to BS/ISO specifications, ensuring reliable strength and exact sizing.\n3. Ease of repair and maintenance: Customers can easily buy replacement screws or hinges from any hardware store and fit them with standard tools.\n4. Faster production setup: The manufacturer can use standard metric drill bits, countersinks, and assembly jigs rather than investing in bespoke tooling.",
+        tip: "Make sure each of your four points makes a distinct argument (cost, quality/standards, maintenance, tooling/time)."
+      },
+
+      // =========================================================================
+      // TOPIC 15: KNOCK-DOWN FITTINGS (3 Questions: 1-mark MCQ, 3-mark Short, 5-mark Extended)
+      // =========================================================================
+      {
+        id: 43,
+        topic: "Knock-down fittings",
+        type: "MCQ",
+        command: "Identify",
+        marks: 1,
+        diagram: `
+          <svg viewBox="0 0 360 115" class="w-full max-w-sm h-auto">
+            <!-- Vertical & Horizontal Boards -->
+            <rect x="40" y="20" width="32" height="80" fill="#fef3c7" stroke="#b45309" stroke-width="1.8"/>
+            <rect x="72" y="45" width="160" height="30" fill="#fde68a" stroke="#b45309" stroke-width="1.8"/>
+            <!-- Threaded Dowel Bolt -->
+            <rect x="52" y="56" width="82" height="8" fill="#94a3b8" stroke="#334155" stroke-width="1.5"/>
+            <circle cx="134" cy="60" r="6" fill="#64748b" stroke="#334155" stroke-width="1.5"/>
+            <!-- Rotary Cam Drum -->
+            <circle cx="136" cy="60" r="12" fill="#e2e8f0" stroke="#0f172a" stroke-width="2"/>
+            <line x1="130" y1="54" x2="142" y2="66" stroke="#0f172a" stroke-width="2"/>
+            <line x1="142" y1="54" x2="130" y2="66" stroke="#0f172a" stroke-width="2"/>
+            <!-- Annotations -->
+            <g font-family="Inter, sans-serif" font-size="10" font-weight="600" fill="#1e293b">
+              <text x="136" y="34" text-anchor="middle">Rotary Cam Drum</text>
+              <line x1="136" y1="37" x2="136" y2="47" stroke="#475569" stroke-width="1.2"/>
+              <text x="245" y="63">Hidden 90° Joint</text>
+            </g>
+          </svg>
+        `,
+        stem: "Which knock-down (KD) fitting is illustrated in the cross-sectional diagram above?",
+        options: [
+          "Plastic modesty block",
+          "Cam lock and dowel assembly",
+          "Hinged corner bracket",
+          "Scan fitting (spring clip)"
+        ],
+        correctIndex: 1,
+        markScheme: [
+          "1 mark: B — A cam lock and dowel assembly uses a steel dowel screwed into one panel and a rotary die-cast zinc cam drum recessed into the mating panel that locks tight with a half-turn of a screwdriver."
+        ],
+        tip: "Cam locks are concealed inside the panel face, making them much neater than surface-mounted plastic modesty blocks."
+      },
+      {
+        id: 44,
+        topic: "Knock-down fittings",
+        type: "SHORT",
+        command: "Compare",
+        marks: 3,
+        stem: "Compare a plastic modesty block with a barrel nut and bolt (cross dowel) fitting when assembling a flat-pack wooden bed frame.",
+        placeholder: "Compare strength/load capacity, visual appearance, and suitability for a bed frame...",
+        markScheme: [
+          "1 mark: A barrel nut and bolt uses a steel threaded cross-dowel inside the timber and a steel machine bolt, providing very high tensile and shear strength essential for heavy body loads on a bed frame.",
+          "1 mark: A plastic modesty block relies on short wood screws in polymer housing, which can strip or snap under heavy dynamic loads (making it suitable only for light cabinet carcasses).",
+          "1 mark: Visually, a barrel nut and bolt leaves only a neat flush bolt head visible on the outside, whereas a modesty block is bulky and visible inside corners."
+        ],
+        exemplar: "A barrel nut and bolt (cross dowel) is far stronger than a plastic modesty block because a steel machine bolt threads directly into a solid steel cylinder embedded in the timber, easily withstanding heavy dynamic loads on a bed frame (1). In contrast, a plastic modesty block uses short wood screws into a small polymer block, which would pull out or fracture under bed-frame stresses (1). Additionally, barrel nuts provide a cleaner aesthetic with only a neat countersunk bolt head visible (1).",
+        tip: "Always match the KD fitting to the load: heavy structural joints (beds, tables) = barrel nut & bolt; concealed medium cabinetry = cam lock; light hidden corners = modesty block."
+      },
+      {
+        id: 45,
+        topic: "Knock-down fittings",
+        type: "EXTENDED",
+        command: "Evaluate",
+        marks: 5,
+        context: "Global furniture retailers sell wardrobes, desks, and shelving units as flat-pack products assembled at home using knock-down (KD) fittings rather than traditional glued mortise-and-tenon joints.",
+        stem: "Evaluate the use of knock-down (KD) fittings for flat-pack furniture from the perspectives of the manufacturer, the environment, and the consumer.",
+        placeholder: "Evaluate manufacturer logistics/costs, environmental transport footprint, and consumer assembly/durability trade-offs...",
+        markScheme: [
+          "1 mark: Manufacturer benefit — flat-packed components stack densely, drastically reducing warehouse storage volume and shipping container costs.",
+          "1 mark: Environmental benefit — higher packing density means fewer lorry/ship journeys per 1,000 units, lowering transport CO₂ emissions; furniture can also be disassembled for repair or moving house.",
+          "1 mark: Consumer benefit — lower retail price, easy transport home in a family car, and straightforward assembly using basic tools (Allen key/screwdriver) without clamping or glue drying time.",
+          "1 mark: Limitation/drawback — KD joints are generally less rigid over many years than glued wood joints and can loosen if moved repeatedly, especially in low-density chipboard.",
+          "1 mark: Balanced concluding judgement weighing cost/logistics benefits against long-term structural rigidity."
+        ],
+        exemplar: "Knock-down (KD) fittings have transformed the global furniture industry by enabling flat-pack distribution.\n\nFor the manufacturer, flat-packing reduces product volume by up to 70%, slashing warehouse storage costs and allowing far more units per shipping container. Environmentally, this high packing density reduces fuel consumption and carbon emissions per product transported, while allowing damaged panels to be replaced rather than discarding the whole item.\n\nFor the consumer, flat-pack furniture is significantly cheaper, fits easily into a standard car, and can be assembled rapidly with a simple Allen key or screwdriver without waiting for PVA glue to cure. However, KD joints are less rigid than traditional glued mortise-and-tenon joints and can work loose over time—particularly in chipboard—if the furniture is dragged or reassembled multiple times.\n\nOverall, KD fittings are overwhelmingly advantageous for affordable mass-market furniture, provided high-stress joints use metal barrel nuts or cam locks reinforced with wooden alignment dowels.",
+        tip: "Structuring your evaluation around Manufacturer + Environment + Consumer ensures you hit every angle on a 5–6 mark product-design question."
+      },
+
+      // =========================================================================
+      // TOPIC 16: PROPERTIES OF MANUFACTURED BOARDS (3 Questions: 1-mark MCQ, 2-mark MCQ, 5-mark Extended)
+      // =========================================================================
+      {
+        id: 46,
+        topic: "Properties of manufactured boards",
+        type: "MCQ",
+        command: "Identify",
+        marks: 1,
+        stem: "How is plywood constructed so that it resists warping and has balanced strength in both length and width?",
+        options: [
+          "Wood dust is mixed with urea-formaldehyde resin and compressed under high heat",
+          "An odd number of thin timber veneers are glued together with the grain direction of each layer rotated by 90°",
+          "Large rectangular wood strands are oriented randomly and bonded with waterproof wax",
+          "Thin strips of softwood are laid side-by-side and sandwiched between two plastic laminates"
+        ],
+        correctIndex: 1,
+        markScheme: [
+          "1 mark: B — Plywood uses an odd number of cross-banded veneers (each layer's grain at 90° to the next) so dimensional movement cancels out and strength is equalised across the sheet."
+        ],
+        tip: "Always mention BOTH 'odd number of plies' and 'grain rotated at 90°' when explaining plywood stability."
+      },
+      {
+        id: 47,
+        topic: "Properties of manufactured boards",
+        type: "MCQ",
+        command: "Apply",
+        marks: 2,
+        context: "A boatyard is constructing internal bulkhead partitions and galley locker doors for an offshore sailing yacht exposed to constant high humidity and salt spray.",
+        stem: "Which manufactured board is specifically designed for this environment?",
+        options: [
+          "Standard interior MDF",
+          "Melamine-faced chipboard (MFC)",
+          "Marine plywood (BS 1088)",
+          "Standard oil-tempered hardboard"
+        ],
+        correctIndex: 2,
+        markScheme: [
+          "2 marks: C — Marine plywood uses durable tropical hardwood veneers with zero core voids and waterproof Weather and Boil Proof (WBP) phenolic resin adhesive so plies do not delaminate when wet."
+        ],
+        tip: "Standard MDF swells like a sponge when wet; marine plywood uses WBP (Weather and Boil Proof) glue and void-free hardwood veneers."
+      },
+      {
+        id: 48,
+        topic: "Properties of manufactured boards",
+        type: "EXTENDED",
+        command: "Compare & Justify",
+        marks: 5,
+        context: "A kitchen manufacturer uses Melamine-Faced Chipboard (MFC) for the hidden cabinet carcasses and 18 mm Medium Density Fibreboard (MDF) for painted shaker-style cabinet doors.",
+        stem: "Explain why MFC is chosen for the cabinet carcasses while MDF is chosen for the painted doors, referring to manufacturing, machining, surface finish, and cost.",
+        placeholder: "Explain MFC for carcasses (low cost, wipe-clean melamine surface, edge banding) and MDF for doors (fine uniform fibres, clean CNC routing without tear-out, smooth paint finish)...",
+        markScheme: [
+          "1 mark: MFC is produced from recycled wood chips bonded with resin and pre-laminated with melamine, making it very economical for large hidden carcass interiors.",
+          "1 mark: The factory-applied melamine surface is hard-wearing, scratch-resistant, and wipe-clean without needing any additional painting or lacquering (requiring only PVC/ABS edge banding on cut edges).",
+          "1 mark: MDF is made from ultra-fine, uniform wood fibres with no natural grain direction or knots, allowing CNC routers to machine crisp, intricate recessed profiles cleanly without splintering.",
+          "1 mark: Chipboard has coarse particles that would crumble and chip out if routed into decorative door profiles.",
+          "1 mark: MDF's dense, smooth surface accepts primer and spray-lacquer finishes evenly to produce a high-gloss or satin painted door."
+        ],
+        exemplar: "Melamine-Faced Chipboard (MFC) is ideal for cabinet carcasses because it is manufactured from low-cost compressed wood chips pre-laminated with a durable melamine resin surface. This eliminates the need for expensive spray-finishing inside the cupboards, providing a wipe-clean, hygienic interior once the cut edges are sealed with iron-on or machine-applied PVC edge banding.\n\nIn contrast, MDF is used for the painted shaker doors because it consists of ultra-fine, homogeneous wood fibres with no grain direction or knots. This allows CNC routers to machine crisp, decorative moulded edges and recessed panels without tearing or crumbling—which would happen with coarse chipboard. Furthermore, MDF's smooth, dense face holds primer and spray paint evenly for a flawless retail finish.",
+        tip: "Remember to mention safety with MDF: fine dust containing urea-formaldehyde requires LEV extraction and FFP3 dust masks."
+      },
+
+      // =========================================================================
+      // TOPIC 17: SOFTWOODS (2 Questions: 1-mark MCQ, 5-mark Extended — completing 50 Qs!)
+      // =========================================================================
+      {
+        id: 49,
+        topic: "Softwoods",
+        type: "MCQ",
+        command: "Identify",
+        marks: 1,
+        stem: "Which botanical feature distinguishes all softwood trees (such as Scots pine, spruce, and larch) from hardwood trees?",
+        options: [
+          "Softwoods always have a lower physical density and softer surface than every hardwood",
+          "Softwoods come from coniferous, needle-bearing trees that reproduce using cones rather than enclosed seeds",
+          "Softwoods grow exclusively in tropical rainforests and shed their leaves every autumn",
+          "Softwoods never contain natural resin or knots"
+        ],
+        correctIndex: 1,
+        markScheme: [
+          "1 mark: B — Softwood vs hardwood is a botanical classification: softwoods are gymnosperms (coniferous needle-bearing trees with naked seeds in cones), whereas hardwoods are angiosperms (broad-leaved deciduous/tropical trees with enclosed seeds). Note: balsa is a hardwood despite being physically very soft!"
+        ],
+        tip: "Never define softwood simply as 'wood that is soft'—balsa is a hardwood! Always cite coniferous/needle-bearing trees."
+      },
+      {
+        id: 50,
+        topic: "Softwoods",
+        type: "EXTENDED",
+        command: "Evaluate",
+        marks: 5,
+        context: "A UK playground manufacturer is deciding whether to construct outdoor climbing frames from FSC-certified Scots Pine (a European softwood) or imported tropical hardwood.",
+        stem: "Evaluate the environmental, economic, and durability factors of choosing FSC-certified Scots Pine for the outdoor climbing frames.",
+        placeholder: "Evaluate rapid growth/sustainability & FSC certification, low cost/transport miles, pressure treatment (tanalising) for outdoor durability, and wear/splintering limitations...",
+        markScheme: [
+          "1 mark: Environmental/Sustainability — Scots pine is a fast-growing European conifer (~25–30 years to maturity vs 80–150+ years for hardwoods), and FSC certification guarantees responsible replanting and biodiversity protection.",
+          "1 mark: Transport footprint — Sourcing European/UK softwood dramatically reduces shipping distance and carbon emissions compared to imported tropical hardwoods.",
+          "1 mark: Economic — Fast growth and abundant plantation supply keep raw timber costs significantly lower, making climbing frames affordable for schools/councils.",
+          "1 mark: Durability treatment — Untreated Scots pine has low natural outdoor durability and is prone to fungal rot, so it must be pressure-treated ('tanalised') with preservatives to last outdoors.",
+          "1 mark: Mechanical limitation / Conclusion — Being a lower-density softwood with wider growth rings and knots, it dents and wears faster under heavy foot traffic than dense hardwood, but with pressure treatment and rounded edges it represents the most sustainable, cost-effective choice."
+        ],
+        exemplar: "Choosing FSC-certified Scots Pine for outdoor climbing frames offers major environmental and economic advantages over imported tropical hardwood.\n\nEnvironmentally, coniferous softwoods grow rapidly (reaching maturity in 25–30 years compared to over a century for many hardwoods), and the FSC logo guarantees sustainable forestry with continuous replanting. Sourcing European Scots pine also avoids deforestation risks and drastically reduces transport carbon emissions. Economically, abundant plantation supply makes it far cheaper, keeping playground equipment affordable.\n\nHowever, Scots pine has lower natural durability than dense hardwoods and will rot quickly in damp UK soil unless pressure-treated ('tanalised') with copper-based preservatives. It is also softer and contains resinous knots, meaning high-wear rungs may dent or splinter sooner unless regularly inspected and sanded. Overall, pressure-treated FSC Scots pine provides the best balance of sustainability, affordability, and adequate service life.",
+        tip: "Linking fast growth (~30 years), FSC certification, and pressure treatment ('tanalising') covers the full GCSE softwood specification."
+      }
+    ];
+
+    // =========================================================================
+    // STATE MANAGEMENT & PERSISTENCE
+    // =========================================================================
+    const STORAGE_KEY = "gcse_dt_rm_mock_exam_v1";
+
+    let state = {
+      currentIndex: 0, // Index within full QUESTIONS array (0..49)
+      answers: {},     // { [qId]: { selectedIndex?: number, text?: string, revealed: boolean, awardedMarks: number | null } }
+      topicFilter: "ALL",
+      typeFilter: "ALL",
+      timerSeconds: 90 * 60,
+      timerRunning: false,
+      showingResults: false
+    };
+
+    let timerInterval = null;
+
+    function loadState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          state = {
+            ...state,
+            ...parsed,
+            timerRunning: false // Always pause timer on reload
+          };
+        }
+      } catch (err) {
+        console.warn("Could not load saved exam state:", err);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          currentIndex: state.currentIndex,
+          answers: state.answers,
+          topicFilter: state.topicFilter,
+          typeFilter: state.typeFilter,
+          timerSeconds: state.timerSeconds
+        }));
+      } catch (err) {
+        console.warn("Could not save exam state:", err);
+      }
+    }
+
+    function getAnswerState(qId) {
+      if (!state.answers[qId]) {
+        state.answers[qId] = {
+          selectedIndex: null,
+          text: "",
+          revealed: false,
+          awardedMarks: null
+        };
+      }
+      return state.answers[qId];
+    }
+
+    // =========================================================================
+    // FILTERING & NAVIGATION HELPERS
+    // =========================================================================
+    function getFilteredIndices() {
+      return QUESTIONS.map((q, idx) => ({ q, idx }))
+        .filter(({ q }) => {
+          const topicMatch = state.topicFilter === "ALL" || q.topic === state.topicFilter;
+          const typeMatch = state.typeFilter === "ALL" || q.type === state.typeFilter;
+          return topicMatch && typeMatch;
+        })
+        .map(({ idx }) => idx);
+    }
+
+    function getTotalAvailableMarks() {
+      return QUESTIONS.reduce((sum, q) => sum + q.marks, 0);
+    }
+
+    function getTotalAwardedMarks() {
+      return QUESTIONS.reduce((sum, q) => {
+        const ans = state.answers[q.id];
+        return sum + (ans && typeof ans.awardedMarks === "number" ? ans.awardedMarks : 0);
+      }, 0);
+    }
+
+    function getMarkedQuestionsCount() {
+      return QUESTIONS.filter(q => {
+        const ans = state.answers[q.id];
+        return ans && typeof ans.awardedMarks === "number";
+      }).length;
+    }
+
+    // =========================================================================
+    // RENDERING ENGINE
+    // =========================================================================
+    function populateTopicDropdown() {
+      const select = document.getElementById("topic-filter");
+      const uniqueTopics = [...new Set(QUESTIONS.map(q => q.topic))];
+      uniqueTopics.forEach(topic => {
+        const count = QUESTIONS.filter(q => q.topic === topic).length;
+        const opt = document.createElement("option");
+        opt.value = topic;
+        opt.textContent = `${topic} (${count} Qs)`;
+        select.appendChild(opt);
+      });
+      select.value = state.topicFilter;
+      document.getElementById("type-filter").value = state.typeFilter;
+    }
+
+    function updateHeaderMetrics() {
+      const totalMarks = getTotalAvailableMarks();
+      const awarded = getTotalAwardedMarks();
+      const markedCount = getMarkedQuestionsCount();
+
+      document.getElementById("header-score").textContent = `${awarded} / ${totalMarks}`;
+      document.getElementById("answered-count-badge").textContent = `${markedCount}/50`;
+
+      const pct = Math.max(2, Math.round(((state.currentIndex + 1) / QUESTIONS.length) * 100));
+      document.getElementById("overall-progress-bar").style.width = `${pct}%`;
+    }
+
+    function renderQuestionGrid() {
+      const grid = document.getElementById("question-grid");
+      grid.innerHTML = "";
+      const filteredSet = new Set(getFilteredIndices());
+
+      QUESTIONS.forEach((q, idx) => {
+        const ans = getAnswerState(q.id);
+        const isCurrent = idx === state.currentIndex;
+        const isInFilter = filteredSet.has(idx);
+
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.textContent = q.id;
+        btn.title = `Q${q.id}: ${q.topic} [${q.marks}m]`;
+
+        let colorClasses = "bg-slate-100 text-slate-700 hover:bg-slate-200 border-slate-200";
+        if (typeof ans.awardedMarks === "number") {
+          if (ans.awardedMarks === q.marks) {
+            colorClasses = "bg-emerald-500 text-white border-emerald-600 font-bold";
+          } else if (ans.awardedMarks > 0) {
+            colorClasses = "bg-amber-400 text-slate-900 border-amber-500 font-bold";
+          } else {
+            colorClasses = "bg-rose-500 text-white border-rose-600 font-bold";
+          }
+        } else if ((ans.text && ans.text.trim().length > 0) || ans.selectedIndex !== null) {
+          colorClasses = "bg-indigo-100 text-indigo-800 border-indigo-300 font-semibold";
+        }
+
+        if (isCurrent) {
+          colorClasses += " ring-2 ring-indigo-600 ring-offset-1";
+        }
+        if (!isInFilter) {
+          colorClasses += " opacity-30";
+        }
+
+        btn.className = `h-8 rounded-lg border text-xs font-mono transition flex items-center justify-center cursor-pointer ${colorClasses}`;
+        btn.addEventListener("click", () => {
+          state.currentIndex = idx;
+          state.showingResults = false;
+          saveState();
+          renderAll();
+        });
+        grid.appendChild(btn);
+      });
+    }
+
+    function renderCurrentQuestion() {
+      const examView = document.getElementById("exam-card-view");
+      const resultsView = document.getElementById("results-view");
+
+      if (state.showingResults) {
+        examView.classList.add("hidden");
+        resultsView.classList.remove("hidden");
+        renderResultsSummary();
+        return;
+      }
+
+      examView.classList.remove("hidden");
+      resultsView.classList.add("hidden");
+
+      const q = QUESTIONS[state.currentIndex];
+      const ans = getAnswerState(q.id);
+      const filteredIndices = getFilteredIndices();
+
+      // Re-trigger subtle entrance animation
+      const card = document.getElementById("question-card");
+      card.classList.remove("card-fade");
+      void card.offsetWidth;
+      card.classList.add("card-fade");
+
+      // Header labels
+      document.getElementById("q-counter-label").textContent = `Question ${q.id} of ${QUESTIONS.length}`;
+      const filterPill = document.getElementById("filter-status-pill");
+      if (state.topicFilter !== "ALL" || state.typeFilter !== "ALL") {
+        filterPill.classList.remove("hidden");
+        filterPill.textContent = `Filtered (${filteredIndices.length} Qs)`;
+      } else {
+        filterPill.classList.add("hidden");
+      }
+
+      const formatNames = {
+        MCQ: "Multiple Choice",
+        SHORT: "Short Answer / Calculation",
+        EXTENDED: "Extended Written Response"
+      };
+      document.getElementById("q-format-label").textContent = formatNames[q.type];
+      document.getElementById("q-marks-badge").textContent = `[${q.marks} ${q.marks === 1 ? "mark" : "marks"}]`;
+      document.getElementById("q-topic-label").textContent = q.topic;
+      document.getElementById("q-command-badge").textContent = q.command;
+
+      // Context & Stem
+      const contextBox = document.getElementById("q-context-box");
+      if (q.context) {
+        contextBox.textContent = q.context;
+        contextBox.classList.remove("hidden");
+      } else {
+        contextBox.classList.add("hidden");
+      }
+      document.getElementById("q-stem").textContent = q.stem;
+
+      // Optional SVG Technical Diagram
+      const diagBox = document.getElementById("q-diagram-container");
+      if (q.diagram) {
+        diagBox.innerHTML = q.diagram;
+        diagBox.classList.remove("hidden");
+      } else {
+        diagBox.innerHTML = "";
+        diagBox.classList.add("hidden");
+      }
+
+      // Render Input Zone
+      const inputZone = document.getElementById("answer-input-zone");
+      inputZone.innerHTML = "";
+
+      if (q.type === "MCQ") {
+        const letters = ["A", "B", "C", "D"];
+        q.options.forEach((optText, optIdx) => {
+          const isSelected = ans.selectedIndex === optIdx;
+          const isCorrect = q.correctIndex === optIdx;
+
+          let btnStyle = "bg-white hover:bg-slate-50 border-slate-200 text-slate-800";
+          let badgeStyle = "bg-slate-100 text-slate-700 border-slate-300";
+
+          if (ans.revealed) {
+            if (isCorrect) {
+              btnStyle = "bg-emerald-50 border-emerald-500 text-emerald-950 ring-1 ring-emerald-500";
+              badgeStyle = "bg-emerald-600 text-white border-emerald-600";
+            } else if (isSelected && !isCorrect) {
+              btnStyle = "bg-rose-50 border-rose-500 text-rose-950 ring-1 ring-rose-500";
+              badgeStyle = "bg-rose-600 text-white border-rose-600";
+            } else {
+              btnStyle = "bg-slate-50/60 border-slate-200 text-slate-500";
+            }
+          } else if (isSelected) {
+            btnStyle = "bg-indigo-50/80 border-indigo-600 text-indigo-950 ring-1 ring-indigo-600";
+            badgeStyle = "bg-indigo-600 text-white border-indigo-600";
+          }
+
+          const optionBtn = document.createElement("button");
+          optionBtn.type = "button";
+          optionBtn.className = `w-full text-left p-3.5 sm:p-4 rounded-xl border transition flex items-start gap-3.5 cursor-pointer ${btnStyle}`;
+          optionBtn.innerHTML = `
+            <span class="w-7 h-7 rounded-lg border flex items-center justify-center text-xs font-bold shrink-0 mt-0.5 ${badgeStyle}">
+              ${letters[optIdx]}
+            </span>
+            <span class="text-sm sm:text-[15px] leading-snug pt-0.5">${optText}</span>
+          `;
+          optionBtn.addEventListener("click", () => {
+            if (ans.revealed) return; // Lock choice once checked unless reset
+            ans.selectedIndex = optIdx;
+            saveState();
+            renderCurrentQuestion();
+            renderQuestionGrid();
+          });
+          inputZone.appendChild(optionBtn);
+        });
+      } else {
+        // Written Textarea (SHORT 2-3 markers or EXTENDED 4-6 markers)
+        const rows = q.type === "EXTENDED" ? 7 : 4;
+        const wrapper = document.createElement("div");
+        wrapper.className = "space-y-2";
+
+        const textarea = document.createElement("textarea");
+        textarea.rows = rows;
+        textarea.value = ans.text || "";
+        textarea.placeholder = q.placeholder || "Type your exam response here...";
+        textarea.className = "w-full rounded-xl border border-slate-300 bg-white focus:border-indigo-600 focus:ring-2 focus:ring-indigo-500/20 p-4 text-sm sm:text-[15px] text-slate-900 leading-relaxed transition outline-none resize-y";
+
+        const metaRow = document.createElement("div");
+        metaRow.className = "flex items-center justify-between text-xs text-slate-500 px-1";
+
+        const wordCountSpan = document.createElement("span");
+        const updateWordCount = (val) => {
+          const words = val.trim() ? val.trim().split(/\s+/).length : 0;
+          const targetHint = q.marks >= 5 ? "Aim for 70–130 words (balanced points + conclusion)" :
+                             q.marks >= 3 ? "Aim for 35–70 words or clear step-by-step working" :
+                             "Concise 1–2 sentence response";
+          wordCountSpan.textContent = `${words} words • ${targetHint}`;
+        };
+        updateWordCount(textarea.value);
+
+        textarea.addEventListener("input", (e) => {
+          ans.text = e.target.value;
+          updateWordCount(ans.text);
+          saveState();
+          renderQuestionGrid();
+        });
+
+        metaRow.appendChild(wordCountSpan);
+        wrapper.appendChild(textarea);
+        wrapper.appendChild(metaRow);
+        inputZone.appendChild(wrapper);
+      }
+
+      // Check / Reveal Button State
+      const checkBtn = document.getElementById("check-reveal-btn");
+      const checkBtnText = document.getElementById("check-reveal-text");
+      if (q.type === "MCQ") {
+        checkBtnText.textContent = ans.revealed ? "Answer Checked" : "Check Answer";
+      } else {
+        checkBtnText.textContent = ans.revealed ? "Mark Scheme Revealed" : "Reveal Official Mark Scheme";
+      }
+
+      // Self-mark status pill
+      const statusPill = document.getElementById("self-mark-status-pill");
+      if (typeof ans.awardedMarks === "number") {
+        statusPill.innerHTML = `<span class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold">Scored: ${ans.awardedMarks} / ${q.marks}</span>`;
+      } else if (ans.revealed && q.type !== "MCQ") {
+        statusPill.innerHTML = `<span class="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-800 border border-amber-200 font-semibold">Select your score below ↓</span>`;
+      } else {
+        statusPill.textContent = "Not yet marked";
+      }
+
+      // Mark Scheme Panel
+      const msPanel = document.getElementById("mark-scheme-panel");
+      if (ans.revealed) {
+        msPanel.classList.remove("hidden");
+        renderMarkSchemePanel(q, ans);
+      } else {
+        msPanel.classList.add("hidden");
+      }
+
+      // Previous / Next Navigation Buttons
+      const posInFiltered = filteredIndices.indexOf(state.currentIndex);
+      const prevBtn = document.getElementById("prev-btn");
+      const nextBtn = document.getElementById("next-btn");
+
+      if (posInFiltered !== -1) {
+        prevBtn.disabled = posInFiltered === 0;
+        nextBtn.disabled = posInFiltered === filteredIndices.length - 1;
+      } else {
+        prevBtn.disabled = state.currentIndex === 0;
+        nextBtn.disabled = state.currentIndex === QUESTIONS.length - 1;
+      }
+    }
+
+    function renderMarkSchemePanel(q, ans) {
+      const gradingBox = document.getElementById("grading-box");
+      gradingBox.innerHTML = "";
+
+      if (q.type === "MCQ") {
+        const isCorrect = ans.selectedIndex === q.correctIndex;
+        const letters = ["A", "B", "C", "D"];
+        if (ans.selectedIndex === null) {
+          gradingBox.className = "rounded-xl p-4 border bg-amber-50 border-amber-200 text-amber-900 text-sm font-medium";
+          gradingBox.innerHTML = `No option was selected before revealing. The correct answer is <strong>${letters[q.correctIndex]}</strong> (0 / ${q.marks} marks).`;
+        } else if (isCorrect) {
+          gradingBox.className = "rounded-xl p-4 border bg-emerald-50 border-emerald-200 text-emerald-900 text-sm font-semibold flex items-center justify-between";
+          gradingBox.innerHTML = `
+            <span>✓ Correct! Well done.</span>
+            <span class="font-mono font-bold bg-emerald-600 text-white px-2.5 py-0.5 rounded-lg text-xs">+${q.marks} / ${q.marks} marks</span>
+          `;
+        } else {
+          gradingBox.className = "rounded-xl p-4 border bg-rose-50 border-rose-200 text-rose-900 text-sm font-semibold flex items-center justify-between";
+          gradingBox.innerHTML = `
+            <span>✕ Incorrect — You selected ${letters[ans.selectedIndex]}. Correct answer: <strong>${letters[q.correctIndex]}</strong>.</span>
+            <span class="font-mono font-bold bg-rose-600 text-white px-2.5 py-0.5 rounded-lg text-xs">0 / ${q.marks} marks</span>
+          `;
+        }
+      } else {
+        // Self-award mark selector for SHORT & EXTENDED questions
+        gradingBox.className = "rounded-xl p-4 border bg-indigo-50/70 border-indigo-200 space-y-2.5";
+        const header = document.createElement("div");
+        header.className = "flex flex-wrap items-center justify-between gap-2";
+        header.innerHTML = `
+          <span class="text-xs sm:text-sm font-bold text-indigo-950">Self-Mark Your Written Response:</span>
+          <span class="text-xs text-indigo-700">Compare your answer against the mark scheme &amp; award marks</span>
+        `;
+        gradingBox.appendChild(header);
+
+        const btnRow = document.createElement("div");
+        btnRow.className = "flex flex-wrap items-center gap-2";
+
+        for (let m = 0; m <= q.marks; m++) {
+          const isSelectedMark = ans.awardedMarks === m;
+          const markBtn = document.createElement("button");
+          markBtn.type = "button";
+          markBtn.textContent = `${m} ${m === 1 ? "mark" : "marks"}`;
+          markBtn.className = isSelectedMark
+            ? "px-3.5 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white shadow-xs ring-2 ring-indigo-600 ring-offset-1 cursor-pointer"
+            : "px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-white hover:bg-indigo-100 text-slate-800 border border-slate-300 transition cursor-pointer";
+
+          markBtn.addEventListener("click", () => {
+            ans.awardedMarks = m;
+            saveState();
+            updateHeaderMetrics();
+            renderCurrentQuestion();
+            renderQuestionGrid();
+          });
+          btnRow.appendChild(markBtn);
+        }
+        gradingBox.appendChild(btnRow);
+      }
+
+      // Max marks badge & Mark scheme points
+      document.getElementById("ms-max-marks").textContent = `Max: ${q.marks} ${q.marks === 1 ? "mark" : "marks"}`;
+      const msBreakdown = document.getElementById("ms-breakdown");
+      msBreakdown.innerHTML = q.markScheme
+        .map(point => `<div class="flex items-start gap-2.5"><span class="text-indigo-600 font-bold mt-0.5">•</span><span>${point}</span></div>`)
+        .join("");
+
+      // Exemplar Response
+      const exemplarBox = document.getElementById("exemplar-box");
+      if (q.exemplar) {
+        exemplarBox.classList.remove("hidden");
+        document.getElementById("exemplar-text").innerHTML = q.exemplar.replace(/\n/g, "<br>");
+      } else {
+        exemplarBox.classList.add("hidden");
+      }
+
+      // Examiner Tip
+      document.getElementById("examiner-tip-text").textContent = q.tip;
+    }
+
+    function renderResultsSummary() {
+      const totalAvailable = getTotalAvailableMarks();
+      const totalAwarded = getTotalAwardedMarks();
+      const pct = totalAvailable > 0 ? Math.round((totalAwarded / totalAvailable) * 100) : 0;
+      const attempted = getMarkedQuestionsCount();
+
+      // GCSE 9-1 Grade Boundary Estimate
+      let grade = "Grade U";
+      if (pct >= 84) grade = "Grade 9";
+      else if (pct >= 76) grade = "Grade 8";
+      else if (pct >= 68) grade = "Grade 7";
+      else if (pct >= 58) grade = "Grade 6";
+      else if (pct >= 49) grade = "Grade 5";
+      else if (pct >= 40) grade = "Grade 4";
+      else if (pct >= 30) grade = "Grade 3";
+      else if (pct >= 20) grade = "Grade 2";
+      else if (pct >= 12) grade = "Grade 1";
+
+      document.getElementById("res-total-marks").textContent = `${totalAwarded} / ${totalAvailable}`;
+      document.getElementById("res-percentage").textContent = `${pct}%`;
+      document.getElementById("res-grade").textContent = grade;
+      document.getElementById("res-attempted").textContent = `${attempted} / 50`;
+
+      // Topic-by-Topic Breakdown
+      const list = document.getElementById("topic-breakdown-list");
+      list.innerHTML = "";
+      const topics = [...new Set(QUESTIONS.map(q => q.topic))];
+
+      topics.forEach(topic => {
+        const topicQs = QUESTIONS.filter(q => q.topic === topic);
+        const maxM = topicQs.reduce((s, q) => s + q.marks, 0);
+        const gotM = topicQs.reduce((s, q) => {
+          const a = state.answers[q.id];
+          return s + (a && typeof a.awardedMarks === "number" ? a.awardedMarks : 0);
+        }, 0);
+        const tPct = maxM > 0 ? Math.round((gotM / maxM) * 100) : 0;
+
+        let barColor = "bg-rose-500";
+        if (tPct >= 75) barColor = "bg-emerald-500";
+        else if (tPct >= 45) barColor = "bg-amber-400";
+
+        const item = document.createElement("div");
+        item.className = "bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-2";
+        item.innerHTML = `
+          <div class="flex items-center justify-between text-xs">
+            <span class="font-bold text-slate-800">${topic}</span>
+            <span class="font-mono font-semibold text-slate-600">${gotM}/${maxM} (${tPct}%)</span>
+          </div>
+          <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
+            <div class="h-full ${barColor} rounded-full transition-all" style="width: ${tPct}%"></div>
+          </div>
+        `;
+        list.appendChild(item);
+      });
+    }
+
+    function renderAll() {
+      updateHeaderMetrics();
+      renderQuestionGrid();
+      renderCurrentQuestion();
+    }
+
+    // =========================================================================
+    // EVENT HANDLERS
+    // =========================================================================
+    document.getElementById("check-reveal-btn").addEventListener("click", () => {
+      const q = QUESTIONS[state.currentIndex];
+      const ans = getAnswerState(q.id);
+
+      if (q.type === "MCQ") {
+        if (ans.selectedIndex === null && !ans.revealed) {
+          // Encourage picking an option first, or allow reveal if clicked again
+          ans.revealed = true;
+          ans.awardedMarks = 0;
+        } else {
+          ans.revealed = true;
+          ans.awardedMarks = ans.selectedIndex === q.correctIndex ? q.marks : 0;
+        }
+      } else {
+        ans.revealed = true;
+      }
+
+      saveState();
+      renderAll();
+    });
+
+    document.getElementById("prev-btn").addEventListener("click", () => {
+      const filtered = getFilteredIndices();
+      const pos = filtered.indexOf(state.currentIndex);
+      if (pos > 0) {
+        state.currentIndex = filtered[pos - 1];
+      } else if (state.currentIndex > 0) {
+        state.currentIndex -= 1;
+      }
+      saveState();
+      renderAll();
+    });
+
+    document.getElementById("next-btn").addEventListener("click", () => {
+      const filtered = getFilteredIndices();
+      const pos = filtered.indexOf(state.currentIndex);
+      if (pos !== -1 && pos < filtered.length - 1) {
+        state.currentIndex = filtered[pos + 1];
+      } else if (state.currentIndex < QUESTIONS.length - 1) {
+        state.currentIndex += 1;
+      }
+      saveState();
+      renderAll();
+    });
+
+    // Keyboard Left/Right navigation (ignored when typing inside textarea/select)
+    document.addEventListener("keydown", (e) => {
+      const tag = document.activeElement ? document.activeElement.tagName : "";
+      if (tag === "TEXTAREA" || tag === "INPUT" || tag === "SELECT") return;
+      if (state.showingResults) return;
+
+      if (e.key === "ArrowLeft") {
+        document.getElementById("prev-btn").click();
+      } else if (e.key === "ArrowRight") {
+        document.getElementById("next-btn").click();
+      }
+    });
+
+    // Navigator Drawer Toggle
+    document.getElementById("nav-drawer-btn").addEventListener("click", () => {
+      const drawer = document.getElementById("navigator-drawer");
+      drawer.classList.toggle("hidden");
+    });
+
+    // Filters
+    document.getElementById("topic-filter").addEventListener("change", (e) => {
+      state.topicFilter = e.target.value;
+      const filtered = getFilteredIndices();
+      if (filtered.length > 0 && !filtered.includes(state.currentIndex)) {
+        state.currentIndex = filtered[0];
+      }
+      saveState();
+      renderAll();
+    });
+
+    document.getElementById("type-filter").addEventListener("change", (e) => {
+      state.typeFilter = e.target.value;
+      const filtered = getFilteredIndices();
+      if (filtered.length > 0 && !filtered.includes(state.currentIndex)) {
+        state.currentIndex = filtered[0];
+      }
+      saveState();
+      renderAll();
+    });
+
+    // Finish & Results Toggle
+    document.getElementById("finish-exam-btn").addEventListener("click", () => {
+      state.showingResults = true;
+      renderAll();
+    });
+
+    document.getElementById("back-to-exam-btn").addEventListener("click", () => {
+      state.showingResults = false;
+      renderAll();
+    });
+
+    // Countdown Timer
+    function updateTimerDisplay() {
+      const mins = Math.floor(state.timerSeconds / 60);
+      const secs = state.timerSeconds % 60;
+      document.getElementById("timer-display").textContent =
+        `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+    }
+
+    document.getElementById("timer-toggle-btn").addEventListener("click", () => {
+      const btn = document.getElementById("timer-toggle-btn");
+      if (state.timerRunning) {
+        clearInterval(timerInterval);
+        state.timerRunning = false;
+        btn.classList.remove("bg-indigo-50", "border-indigo-300", "text-indigo-700");
+      } else {
+        state.timerRunning = true;
+        btn.classList.add("bg-indigo-50", "border-indigo-300", "text-indigo-700");
+        timerInterval = setInterval(() => {
+          if (state.timerSeconds > 0) {
+            state.timerSeconds -= 1;
+            updateTimerDisplay();
+            if (state.timerSeconds % 15 === 0) saveState();
+          } else {
+            clearInterval(timerInterval);
+            state.timerRunning = false;
+          }
+        }, 1000);
+      }
+    });
+
+    // Reset Modal Handlers
+    document.getElementById("reset-exam-btn").addEventListener("click", () => {
+      document.getElementById("reset-modal").classList.remove("hidden");
+    });
+
+    document.getElementById("cancel-reset-btn").addEventListener("click", () => {
+      document.getElementById("reset-modal").classList.add("hidden");
+    });
+
+    document.getElementById("confirm-reset-btn").addEventListener("click", () => {
+      clearInterval(timerInterval);
+      state = {
+        currentIndex: 0,
+        answers: {},
+        topicFilter: "ALL",
+        typeFilter: "ALL",
+        timerSeconds: 90 * 60,
+        timerRunning: false,
+        showingResults: false
+      };
+      document.getElementById("topic-filter").value = "ALL";
+      document.getElementById("type-filter").value = "ALL";
+      document.getElementById("timer-toggle-btn").classList.remove("bg-indigo-50", "border-indigo-300", "text-indigo-700");
+      updateTimerDisplay();
+      saveState();
+      document.getElementById("reset-modal").classList.add("hidden");
+      renderAll();
+    });
+
+    // =========================================================================
+    // INITIALISE ON LOAD
+    // =========================================================================
+    window.addEventListener("DOMContentLoaded", () => {
+      loadState();
+      populateTopicDropdown();
+      updateTimerDisplay();
+      renderAll();
+    });
+  </script>
+</body>
+</html>
